@@ -130,18 +130,26 @@
   gap: 0.5rem;
 }
 
-// Physical IN-14 Glass Nixie Vacuum Tube Bank
+// Physical IN-14 Glass Nixie Vacuum Tube Bank (3D SVG bulbs + brass sockets)
+.nixie-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
 .vacuum-counter {
   display: inline-flex;
   align-items: flex-end;
-  gap: 0.4rem;
-  padding: 0.16rem 0.42rem 0.18rem;
-  background: linear-gradient(180deg, #161311 0%, #090706 100%);
+  gap: 0.45rem;
+  padding: 0.14rem 0.42rem;
+  background: linear-gradient(180deg, #171310 0%, #090705 100%);
   border-top: 2px solid $bevel-lo;
   border-left: 2px solid $bevel-lo;
   border-right: 1px solid $bevel-hi;
   border-bottom: 1px solid $bevel-hi;
-  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.85);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9);
 
   &__plate {
     display: flex;
@@ -149,151 +157,96 @@
     align-items: flex-start;
     justify-content: center;
     align-self: center;
-    padding: 0.14rem 0.28rem;
+    padding: 0.16rem 0.3rem;
     background: #0d0a08;
-    border: 1px solid #3c2c1e;
-    line-height: 1.05;
+    border: 1px solid #443121;
+    box-shadow: inset 0 1px 0 rgba(255, 190, 120, 0.12);
+    line-height: 1.08;
   }
 
   &__label {
     font-family: $font-display;
-    font-size: 0.64rem;
+    font-size: 0.68rem;
     letter-spacing: 0.08em;
     color: $nerv-amber;
     text-transform: uppercase;
   }
 
   &__sub {
-    font-size: 0.52rem;
-    color: #8c6d4e;
+    font-size: 0.5rem;
+    color: #9e7b56;
     letter-spacing: 0.06em;
   }
 
   &__tubes {
     display: inline-flex;
     align-items: flex-end;
-    gap: 3px;
-    padding: 2px 4px 0;
-    background: linear-gradient(180deg, #060403 0%, #1a120b 86%, #2b1e12 100%);
+    gap: 2px;
+    padding: 2px 5px 1px;
+    background:
+      radial-gradient(ellipse at 50% 85%, rgba($nerv-amber, 0.2), transparent 70%),
+      linear-gradient(180deg, #040302 0%, #140e09 80%, #2a1d11 100%);
     border-top: 1px solid #000;
-    border-bottom: 2px solid #593e22;
-    box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.9);
+    border-left: 1px solid #120c08;
+    border-right: 1px solid #120c08;
+    border-bottom: 2px solid #634626;
+    box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.95);
   }
 }
 
 .nixie-tube {
   display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  width: 1.38rem;
+  width: 1.72rem;
+  height: 2.85rem;
   position: relative;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.9));
 
-  // Exhaust glass nipple at the very top of a real vacuum tube
-  &__tip {
-    width: 4px;
-    height: 3px;
-    border-radius: 50% 50% 0 0;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.55), rgba(140, 115, 95, 0.35));
-    border: 1px solid rgba(255, 220, 185, 0.35);
-    border-bottom: 0;
-    margin-bottom: -1px;
-    z-index: 2;
-  }
-
-  // Domed cylindrical glass envelope
-  &__glass {
-    position: relative;
+  &__svg {
     width: 100%;
-    height: 2.05rem;
-    display: grid;
-    place-items: center;
-    overflow: hidden;
-    border-radius: 48% 48% 12% 12% / 26% 26% 6% 6%;
-    border: 1px solid rgba(255, 210, 165, 0.42);
-    border-bottom-color: rgba(145, 96, 52, 0.75);
-    background:
-      radial-gradient(ellipse at 50% 96%, rgba(120, 88, 255, 0.34), transparent 46%),
-      radial-gradient(
-        ellipse at 50% 52%,
-        rgba(255, 110, 15, 0.48),
-        rgba(40, 14, 4, 0.92) 70%,
-        #090402 100%
-      );
-    box-shadow:
-      inset 0 2px 3px rgba(255, 240, 220, 0.22),
-      inset 0 -4px 6px rgba(0, 0, 0, 0.85),
-      0 0 6px rgba($nerv-amber, 0.25);
+    height: 100%;
+    display: block;
+    overflow: visible;
   }
+}
 
-  // Unlit stacked metallic cathode wire digits behind the active digit
-  &__ghost {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    font-family: $font-mono;
-    font-size: 1.05rem;
-    font-weight: 400;
-    color: rgba(92, 66, 48, 0.36);
-    transform: translate(0.5px, 1px) scaleX(0.86);
-    pointer-events: none;
+.nixie-svg-ghost {
+  font-family: $font-mono;
+  font-size: 24px;
+  font-weight: 300;
+  fill: none;
+  stroke: rgba(96, 70, 52, 0.42);
+  stroke-width: 0.9;
+
+  &--front {
+    stroke: rgba(124, 92, 68, 0.34);
   }
+}
 
-  // Fine hexagonal/crosshatch anode wire mesh cage inside the glass
-  &__mesh {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image:
-      repeating-linear-gradient(60deg, rgba(20, 12, 8, 0.42) 0 1px, transparent 1px 4px),
-      repeating-linear-gradient(-60deg, rgba(20, 12, 8, 0.42) 0 1px, transparent 1px 4px);
-    z-index: 2;
+.nixie-svg-digit {
+  font-family: $font-mono;
+  font-size: 25px;
+  font-weight: 700;
+  fill: #ffe299;
+  stroke: #ff6e0a;
+  stroke-width: 0.9;
+  paint-order: stroke fill;
+  animation: nixie-hum 3.4s ease-in-out infinite;
+  animation-delay: calc(var(--tube-i, 0) * -0.45s);
+}
+
+@keyframes nixie-hum {
+  0%,
+  100% {
+    opacity: 0.98;
   }
-
-  // Lit neon-orange cathode wire filament
-  &__filament {
-    position: relative;
-    z-index: 3;
-    font-family: $font-mono;
-    font-size: 1.06rem;
-    font-weight: 700;
-    line-height: 1;
-    color: #ffd37d;
-    transform: scaleX(0.88);
-    text-shadow:
-      0 0 2px #fff2c2,
-      0 0 6px #ff7b14,
-      0 0 12px #ff4500,
-      0 0 18px rgba(255, 42, 0, 0.85);
+  48% {
+    opacity: 0.93;
   }
-
-  // Curved glass specular reflections down left & right sides
-  &__glare {
-    position: absolute;
-    inset: 2px 2px 3px 2px;
-    border-radius: inherit;
-    pointer-events: none;
-    z-index: 4;
-    background: linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.28) 0%,
-      rgba(255, 255, 255, 0.08) 18%,
-      transparent 34%,
-      transparent 80%,
-      rgba(255, 225, 195, 0.14) 94%,
-      transparent 100%
-    );
+  50% {
+    opacity: 1;
   }
-
-  // Ceramic insulator collar + brass socket pins base
-  &__socket {
-    width: 88%;
-    height: 5px;
-    margin-top: -1px;
-    background: repeating-linear-gradient(90deg, #b88940 0 2px, #1a120c 2px 4px), #241911;
-    border-top: 2px solid #4a3728;
-    border-left: 1px solid #000;
-    border-right: 1px solid #000;
+  77% {
+    opacity: 0.95;
   }
 }
 
