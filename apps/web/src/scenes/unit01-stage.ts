@@ -6,6 +6,7 @@ import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
 import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
 import { PointLight } from "@babylonjs/core/Lights/pointLight";
 import { SceneLoader } from "@babylonjs/core/Loading/sceneLoader";
+import { Material } from "@babylonjs/core/Materials/material";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -53,6 +54,14 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+function makeLineMat(scene: Scene, name: string, colorHex: string): StandardMaterial {
+  const mat = new StandardMaterial(name, scene);
+  mat.fillMode = Material.LineListDrawMode;
+  mat.disableLighting = true;
+  mat.emissiveColor = Color3.FromHexString(colorHex);
+  return mat;
+}
+
 function makeWireMat(scene: Scene, name: string, colorHex: string, alpha = 0.92): StandardMaterial {
   const mat = new StandardMaterial(name, scene);
   mat.wireframe = true;
@@ -62,19 +71,15 @@ function makeWireMat(scene: Scene, name: string, colorHex: string, alpha = 0.92)
   return mat;
 }
 
-function makeHullMat(
-  scene: Scene,
-  name: string,
-  diffuseHex: string,
-  emissiveHex: string,
-  alpha = 0.94,
-): StandardMaterial {
+function makeHollowOccluderMat(scene: Scene, name: string): StandardMaterial {
   const mat = new StandardMaterial(name, scene);
-  mat.diffuseColor = Color3.FromHexString(diffuseHex);
-  mat.emissiveColor = Color3.FromHexString(emissiveHex);
-  mat.specularColor = Color3.FromHexString("#22143a");
-  mat.zOffset = 1.8; // Push dark occlusion hull slightly behind wireframe lines for hidden-line CRT look
-  mat.alpha = alpha;
+  // Pure void-black unlit depth occluder matching the CRT background:
+  // makes the mech read as a true HOLLOW 80s/90s hidden-line vector wireframe
+  // while still blocking rear/interior wires from bleeding through.
+  mat.disableLighting = true;
+  mat.emissiveColor = Color3.FromHexString("#030206");
+  mat.zOffset = 2.5;
+  mat.zOffsetUnits = 2.0;
   return mat;
 }
 
@@ -127,6 +132,9 @@ async function tryLoadExternalGlb(
     hullBody: StandardMaterial;
     hullHead: StandardMaterial;
     glowCore: StandardMaterial;
+    lineBody: StandardMaterial;
+    lineHead: StandardMaterial;
+    lineGlow: StandardMaterial;
     wireBody: StandardMaterial;
     wireHead: StandardMaterial;
     wireGlow: StandardMaterial;
@@ -186,19 +194,41 @@ async function tryLoadExternalGlb(
       -center.z * scaleFactor,
     );
 
+    const hasCadEdgeMeshes = result.meshes.some((m) =>
+      `${m.name} ${m.material?.name ?? ""}`.toLowerCase().includes("cad_edge"),
+    );
+
     const roarMorphTargets: MorphTarget[] = [];
 
     for (const mesh of result.meshes) {
       if (mesh.getTotalVertices() === 0) continue;
       const lowerName = `${mesh.name} ${mesh.material?.name ?? ""}`.toLowerCase();
 
-      if (lowerName.includes("glow")) {
-        // Eyes, throat core, halo, radiator vents -> glowing neon-green/amber core + crisp wireframe
-        stylizeMeshWireframe(mesh, mats.glowCore, mats.wireGlow);
-      } else if (lowerName.includes("head")) {
-        stylizeMeshWireframe(mesh, mats.hullHead, mats.wireHead);
+      if (hasCadEdgeMeshes) {
+        // Dedicated hidden-line CAD pipeline: opaque dark armor hulls + skinned LINES contour meshes
+        if (lowerName.includes("cad_edge")) {
+          mesh.isPickable = false;
+          if (lowerName.includes("glow")) {
+            mesh.material = mats.lineGlow;
+          } else if (lowerName.includes("head")) {
+            mesh.material = mats.lineHead;
+          } else {
+            mesh.material = mats.lineBody;
+          }
+        } else if (lowerName.includes("glow")) {
+          mesh.material = mats.glowCore;
+        } else {
+          mesh.material = lowerName.includes("head") ? mats.hullHead : mats.hullBody;
+        }
       } else {
-        stylizeMeshWireframe(mesh, mats.hullBody, mats.wireBody);
+        // Fallback for arbitrary external .glb without pre-extracted CAD edges
+        if (lowerName.includes("glow")) {
+          stylizeMeshWireframe(mesh, mats.glowCore, mats.wireGlow);
+        } else if (lowerName.includes("head")) {
+          stylizeMeshWireframe(mesh, mats.hullHead, mats.wireHead);
+        } else {
+          stylizeMeshWireframe(mesh, mats.hullBody, mats.wireBody);
+        }
       }
 
       if (mesh.morphTargetManager) {
@@ -337,16 +367,17 @@ export async function mountUnit01Stage(
 
   const getResponsiveTarget = (): Vector3 => {
     const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
-    return aspect > 1.25 ? new Vector3(-0.65, 0.25, 0) : new Vector3(0, -0.1, 0);
+    return aspect > 1.25 ? new Vector3(-0.18, 0.62, 0) : new Vector3(0, 0.35, 0);
   };
 
   const getResponsiveRadius = (): number => {
     const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
-    return aspect > 1.25 ? 6.6 : 7.8;
+    return aspect > 1.25 ? 4.55 : 5.85;
   };
 
-  const defaultAlpha = -Math.PI / 2 + 0.16;
-  const defaultBeta = Math.PI / 2.08;
+  // Heroic 3/4 low-angle close-up profile (snout angled upper-left, 3 eyes + jaw + radiators framed)
+  const defaultAlpha = -Math.PI / 2 + 0.62;
+  const defaultBeta = Math.PI / 1.9;
 
   const camera = new ArcRotateCamera(
     "unit01-cam",
@@ -357,20 +388,25 @@ export async function mountUnit01Stage(
     scene,
   );
   camera.attachControl(canvas, true);
-  camera.lowerRadiusLimit = 4.0;
-  camera.upperRadiusLimit = 11.5;
-  camera.lowerBetaLimit = 0.75;
-  camera.upperBetaLimit = Math.PI / 1.7;
+  camera.lowerRadiusLimit = 3.1;
+  camera.upperRadiusLimit = 10.5;
+  camera.lowerBetaLimit = 0.7;
+  camera.upperBetaLimit = Math.PI / 1.65;
   camera.wheelPrecision = 40;
   camera.panningSensibility = 0;
 
-  // Dramatic NERV hangar rim lights
+  // Dramatic NERV hangar faceted lighting (hard contrast so low-poly flat planes pop)
   const hemi = new HemisphericLight("hemi", new Vector3(0, 1, -0.2), scene);
-  hemi.intensity = 0.4;
+  hemi.intensity = 0.45;
   hemi.diffuse = Color3.FromHexString("#7834ff");
+  hemi.groundColor = Color3.FromHexString("#160702");
 
-  const rimGreen = new DirectionalLight("rim-green", new Vector3(-0.85, 0.25, -0.45), scene);
-  rimGreen.intensity = 0.95;
+  const keyLight = new DirectionalLight("key-front", new Vector3(0.45, -0.65, 0.75), scene);
+  keyLight.intensity = 1.45;
+  keyLight.diffuse = Color3.FromHexString("#d8c2ff");
+
+  const rimGreen = new DirectionalLight("rim-green", new Vector3(-0.9, 0.2, -0.4), scene);
+  rimGreen.intensity = 1.15;
   rimGreen.diffuse = Color3.FromHexString("#39ff14");
 
   const roarLight = new PointLight("roar-light", new Vector3(0, 0.4, -1.6), scene);
@@ -378,16 +414,20 @@ export async function mountUnit01Stage(
   roarLight.intensity = 0;
   roarLight.range = 10;
 
-  // Unit-01 Dual-Pass Wireframe Hologram Materials
-  const hullBody = makeHullMat(scene, "eva-hull-body", "#120726", "#080314", 0.94);
-  const hullHead = makeHullMat(scene, "eva-hull-head", "#1a0b38", "#0d0421", 0.94);
+  // Hollow Hidden-Line Vector Hologram Materials (unlit void-black occluder + glowing vector lines)
+  const hullBody = makeHollowOccluderMat(scene, "eva-hollow-body");
+  const hullHead = makeHollowOccluderMat(scene, "eva-hollow-head");
   const glowCore = new StandardMaterial("eva-glow-core", scene);
   glowCore.disableLighting = true;
   glowCore.emissiveColor = Color3.FromHexString("#39ff14");
-  glowCore.zOffset = 1.2;
+  glowCore.zOffset = 1.5;
 
-  const wireBody = makeWireMat(scene, "wire-body", "#7d3cff", 0.82);
-  const wireHead = makeWireMat(scene, "wire-head", "#a46bff", 0.9);
+  const lineBody = makeLineMat(scene, "cad-line-body", "#8e4dff");
+  const lineHead = makeLineMat(scene, "cad-line-head", "#c496ff");
+  const lineGlow = makeLineMat(scene, "cad-line-glow", "#ff8000");
+
+  const wireBody = makeWireMat(scene, "wire-body", "#7d3cff", 0.68);
+  const wireHead = makeWireMat(scene, "wire-head", "#a46bff", 0.88);
   const wireGlow = makeWireMat(scene, "wire-glow", "#ff7700", 0.95);
 
   // Retro vector hangar grid & octagonal AT-Field rings
@@ -405,25 +445,29 @@ export async function mountUnit01Stage(
   const atFieldRoot = new TransformNode("at-field-root", scene);
   atFieldRoot.position.set(0, 0.55, 2.6);
 
+  const atOuterRoot = new TransformNode("at-outer-root", scene);
+  atOuterRoot.parent = atFieldRoot;
+  const atInnerRoot = new TransformNode("at-inner-root", scene);
+  atInnerRoot.parent = atFieldRoot;
+
   const atRingMat = makeWireMat(scene, "at-ring", "#ff6a00", 0.36);
   const atRingOuter = MeshBuilder.CreateTorus(
     "at-outer",
-    { diameter: 5.8, thickness: 0.08, tessellation: 8 },
+    { diameter: 5.8, thickness: 0.06, tessellation: 8 },
     scene,
   );
   atRingOuter.rotation.x = Math.PI / 2;
   atRingOuter.material = atRingMat;
-  atRingOuter.parent = atFieldRoot;
+  atRingOuter.parent = atOuterRoot;
 
   const atRingInner = MeshBuilder.CreateTorus(
     "at-inner",
-    { diameter: 3.9, thickness: 0.06, tessellation: 8 },
+    { diameter: 3.9, thickness: 0.05, tessellation: 8 },
     scene,
   );
   atRingInner.rotation.x = Math.PI / 2;
-  atRingInner.rotation.y = Math.PI / 8;
   atRingInner.material = atRingMat;
-  atRingInner.parent = atFieldRoot;
+  atRingInner.parent = atInnerRoot;
 
   const evaRoot = new TransformNode("eva-root", scene);
   const rig =
@@ -431,6 +475,9 @@ export async function mountUnit01Stage(
       hullBody,
       hullHead,
       glowCore,
+      lineBody,
+      lineHead,
+      lineGlow,
       wireBody,
       wireHead,
       wireGlow,
@@ -442,11 +489,22 @@ export async function mountUnit01Stage(
       glowCore,
     });
 
-  // Skeletal roar & idle playback helpers for the 18s mech_bust `anim` clip
-  // Idle segment: ~0% -> 34% | Roar + jaw + radiator + halo segment: ~37% -> 86%
+  // Skeletal roar & idle playback helpers for the 18s `anim` clip:
+  // Start right on the immediate jaw/halo/radiator burst (62%) and run cleanly through
+  // natural settle-down (91%) with Babylon animation blending enabled for zero snap into idle!
+  if (rig.animGroup) {
+    rig.animGroup.enableBlending = true;
+    rig.animGroup.blendingSpeed = 0.06;
+  }
+
   const animSpan = rig.animGroup ? Math.max(rig.animGroup.to - rig.animGroup.from, 0.01) : 1;
   const animFrom = rig.animGroup?.from ?? 0;
-  const ROAR_DURATION_MS = rig.animGroup ? 5400 : 2250;
+  const ROAR_START_RATIO = 0.62;
+  const ROAR_END_RATIO = 0.91;
+  const ROAR_SPEED = 1.45;
+  const ROAR_DURATION_MS = rig.animGroup
+    ? Math.round(((ROAR_END_RATIO - ROAR_START_RATIO) * 18_000) / ROAR_SPEED)
+    : 2600;
 
   let roarStartMs = performance.now();
   let isInitialEntrance = true;
@@ -456,7 +514,13 @@ export async function mountUnit01Stage(
     if (!rig.animGroup || reducedMotion) return;
     playingIdleLoop = false;
     rig.animGroup.stop();
-    rig.animGroup.start(false, 1.6, animFrom + animSpan * 0.37, animFrom + animSpan * 0.86, false);
+    rig.animGroup.start(
+      false,
+      ROAR_SPEED,
+      animFrom + animSpan * ROAR_START_RATIO,
+      animFrom + animSpan * ROAR_END_RATIO,
+      false,
+    );
   };
 
   const startIdleClip = () => {
@@ -518,42 +582,51 @@ export async function mountUnit01Stage(
   window.addEventListener("resize", onResize);
 
   let lastTelemetryAt = 0;
-  const baseBodyWire = Color3.FromHexString("#7d3cff");
-  const baseHeadWire = Color3.FromHexString("#a46bff");
+  let smoothRoarIntensity = 0;
+  let lastFrameMs = performance.now();
+  const baseBodyWire = Color3.FromHexString("#8e4dff");
+  const baseHeadWire = Color3.FromHexString("#c496ff");
   const baseGlowCore = Color3.FromHexString("#39ff14");
   const berserkCrimson = Color3.FromHexString("#ff2600");
   const berserkAmber = Color3.FromHexString("#ff7300");
 
   scene.registerBeforeRender(() => {
     const now = performance.now();
+    const dt = Math.min((now - lastFrameMs) / 1000, 0.05);
+    lastFrameMs = now;
     const sec = now / 1000;
     const roarElapsed = now - roarStartMs;
     const roarProgress = clamp(roarElapsed / ROAR_DURATION_MS, 0, 1);
-    const isRoaring = roarElapsed >= 0 && roarProgress < 1;
+    const isRoarWindow = roarElapsed >= 0 && roarProgress < 1;
 
-    if (!isRoaring && rig.animGroup && !playingIdleLoop) {
+    if (!isRoarWindow && rig.animGroup && !playingIdleLoop) {
       startIdleClip();
     }
 
-    let roarIntensity = 0;
-    if (isRoaring) {
-      if (roarProgress < 0.18) {
-        roarIntensity = roarProgress / 0.18;
-      } else if (roarProgress < 0.74) {
-        roarIntensity = 1;
+    // Fast berserk snap-in, sustained peak, then a long smooth cool-down tail back to normal
+    let targetRoar = 0;
+    if (isRoarWindow) {
+      if (roarProgress < 0.12) {
+        targetRoar = roarProgress / 0.12;
+      } else if (roarProgress < 0.56) {
+        targetRoar = 1;
       } else {
-        roarIntensity = 1 - (roarProgress - 0.74) / 0.26;
+        const cool = (roarProgress - 0.56) / 0.44;
+        targetRoar = 1 - cool * cool * (3 - 2 * cool);
       }
-      roarIntensity = roarIntensity * roarIntensity * (3 - 2 * roarIntensity);
     }
+    const dampRate = targetRoar > smoothRoarIntensity ? 10.0 : 2.6;
+    smoothRoarIntensity += (targetRoar - smoothRoarIntensity) * (1 - Math.exp(-dt * dampRate));
+    const roarIntensity = smoothRoarIntensity < 0.004 ? 0 : smoothRoarIntensity;
+    const isRoaring = roarIntensity > 0.22;
 
-    // Lunge out of the dark hangar cage on initial load
+    // Immediate snappy lunge out of the dark hangar on initial load
     if (isInitialEntrance && roarProgress < 1) {
-      const lungeEase = clamp(roarProgress / 0.26, 0, 1);
+      const lungeEase = clamp(roarProgress / 0.16, 0, 1);
       const smoothLunge = 1 - Math.pow(1 - lungeEase, 3);
-      evaRoot.position.z = (1 - smoothLunge) * 3.4 - roarIntensity * 0.35;
+      evaRoot.position.z = (1 - smoothLunge) * 2.4 - roarIntensity * 0.28;
     } else {
-      evaRoot.position.z = -roarIntensity * 0.35;
+      evaRoot.position.z = -roarIntensity * 0.28;
     }
 
     const breath = reducedMotion ? 0 : Math.sin(sec * 1.6) * 0.05;
@@ -582,7 +655,9 @@ export async function mountUnit01Stage(
       target.influence = roarIntensity;
     }
 
-    // Unit-01 wireframe surges from EVA purple/green into fiery berserk crimson-amber during roar
+    // Unit-01 CAD lines & glow surge from EVA purple/green into fiery berserk crimson-amber during roar
+    Color3.LerpToRef(baseBodyWire, berserkCrimson, roarIntensity * 0.6, lineBody.emissiveColor);
+    Color3.LerpToRef(baseHeadWire, berserkAmber, roarIntensity * 0.65, lineHead.emissiveColor);
     Color3.LerpToRef(baseBodyWire, berserkCrimson, roarIntensity * 0.55, wireBody.emissiveColor);
     Color3.LerpToRef(baseHeadWire, berserkAmber, roarIntensity * 0.6, wireHead.emissiveColor);
     Color3.LerpToRef(baseGlowCore, berserkCrimson, roarIntensity * 0.85, glowCore.emissiveColor);
@@ -592,8 +667,8 @@ export async function mountUnit01Stage(
     atFieldRoot.scaling.set(ringScale, ringScale, 1);
     atRingMat.alpha = 0.24 + roarIntensity * 0.62;
     if (!reducedMotion) {
-      atRingOuter.rotation.y = sec * (0.2 + roarIntensity * 1.1);
-      atRingInner.rotation.y = -sec * (0.3 + roarIntensity * 1.5);
+      atOuterRoot.rotation.z = sec * (0.14 + roarIntensity * 0.7);
+      atInnerRoot.rotation.z = -sec * (0.2 + roarIntensity * 0.95) + Math.PI / 8;
     }
 
     if (options.onTelemetry && now - lastTelemetryAt > 100) {

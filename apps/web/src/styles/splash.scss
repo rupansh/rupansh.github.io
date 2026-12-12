@@ -13,10 +13,22 @@
   padding: 0 0.65rem 0.65rem 1.35rem;
   gap: 0.45rem;
 
-  &[data-roaring="true"] {
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
     background:
-      radial-gradient(circle at 58% 42%, rgba($nerv-red, 0.3), transparent 55%),
-      linear-gradient(180deg, #160406 0%, #040203 100%);
+      radial-gradient(circle at 58% 42%, rgba($nerv-red, 0.32), transparent 56%),
+      linear-gradient(180deg, rgba(#220408, 0.85) 0%, transparent 100%);
+    opacity: 0;
+    transition: opacity 850ms ease-out;
+  }
+
+  &[data-roaring="true"]::before {
+    opacity: 1;
+    transition: opacity 220ms ease-in;
   }
 }
 
@@ -104,11 +116,13 @@
   border: 2px solid $nerv-amber;
   background: rgba($bg-void, 0.9);
   box-shadow: 0 2px 0 $bg-void;
+  transition: border-color 700ms ease-out;
 
   &__hazard {
     height: 7px;
     background: repeating-linear-gradient(-45deg, $nerv-amber 0 9px, $bg-void 9px 18px);
     border-bottom: 1px solid $nerv-amber;
+    transition: border-bottom-color 700ms ease-out;
   }
 
   &__bar {
@@ -126,6 +140,9 @@
     font-weight: 700;
     padding: 0.18rem 0.55rem;
     border-right: 2px solid $bg-void;
+    transition:
+      background-color 650ms ease-out,
+      color 650ms ease-out;
   }
 
   &__cell {
@@ -136,6 +153,7 @@
     b {
       color: $eva-green;
       font-weight: 700;
+      transition: color 650ms ease-out;
     }
 
     &--wide {
@@ -406,6 +424,9 @@
 .crt-sync-num {
   color: $eva-green;
   text-shadow: 0 0 6px rgba($eva-green, 0.7);
+  transition:
+    color 700ms ease-out,
+    text-shadow 700ms ease-out;
 }
 
 .splash-stage[data-roaring="true"] .crt-sync-num {
@@ -439,6 +460,10 @@
   color: $eva-green;
   text-shadow: 0 0 6px rgba($eva-green, 0.6);
   position: relative;
+  transition:
+    color 750ms ease-out,
+    text-shadow 750ms ease-out,
+    filter 750ms ease-out;
 
   small {
     font-size: 0.54rem;
@@ -470,7 +495,9 @@
     height: 100%;
     background: repeating-linear-gradient(90deg, $eva-green 0 7px, $bg-void 7px 10px);
     box-shadow: 0 0 8px rgba($eva-green, 0.55);
-    transition: width 110ms linear;
+    transition:
+      width 160ms linear,
+      box-shadow 700ms ease-out;
   }
 }
 
