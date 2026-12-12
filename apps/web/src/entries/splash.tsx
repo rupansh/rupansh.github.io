@@ -1,6 +1,7 @@
 import { createSignal, onCleanup, onMount } from "solid-js";
 import { render } from "solid-js/web";
 import { HudShell } from "../components/HudShell.tsx";
+import { SyncHarmonics } from "../components/SyncHarmonics.tsx";
 import type {
   Unit01ModelSource,
   Unit01StageHandle,
@@ -8,8 +9,6 @@ import type {
 } from "../scenes/unit01-stage.ts";
 import "../styles/main.scss";
 import "../styles/splash.scss";
-
-const STUFF_WORDS = ["stuff", "kernels", "webgpu", "systems", "chains", "compilers", "mecha"];
 
 function dismissRetroLoader(): void {
   const loader = document.getElementById("retro-loader");
@@ -22,8 +21,6 @@ function SplashApp() {
   let canvasRef: HTMLCanvasElement | undefined;
   let stageHandle: Unit01StageHandle | undefined;
 
-  const [wordIndex, setWordIndex] = createSignal(0);
-  const [glitching, setGlitching] = createSignal(false);
   const [engineReady, setEngineReady] = createSignal(false);
   const [backend, setBackend] = createSignal<string>("INIT");
   const [modelSource, setModelSource] = createSignal<Unit01ModelSource>("proxy");
@@ -33,12 +30,6 @@ function SplashApp() {
     yawDeg: 0,
     pitchDeg: 0,
   });
-
-  const cycleWord = () => {
-    setGlitching(true);
-    setWordIndex((idx) => (idx + 1) % STUFF_WORDS.length);
-    window.setTimeout(() => setGlitching(false), 180);
-  };
 
   onMount(() => {
     dismissRetroLoader();
@@ -148,22 +139,14 @@ function SplashApp() {
             <span class="splash-headline__line">I AM RUPANSH.</span>
             <span class="splash-headline__line splash-headline__line--sub">
               <span>I CODE</span>
-              <button
-                type="button"
-                class="splash-stuff-btn"
-                classList={{ "splash-stuff-btn--glitch": glitching() }}
-                onClick={cycleWord}
-                title="Cycle focus"
-              >
-                {STUFF_WORDS[wordIndex()]}
-              </button>
+              <em class="splash-stuff">STUFF</em>
             </span>
           </h1>
 
           <div class="splash-subbar">
             <span class="splash-subbar__tag">LOG</span>
             <span class="splash-subbar__text">
-              KERNELS · WEBGPU · SYSTEMS · BLOCKCHAINS · AI · RETRO HARDWARE UI
+              SYSTEMS · KERNELS · WEB · BLOCKCHAINS · ANDROID · AI
             </span>
           </div>
 
@@ -213,23 +196,14 @@ function SplashApp() {
 
           <div class="crt-module">
             <div class="crt-module__bar">
-              <span>同期率 // A10 HARMONICS</span>
+              <span>同期率 // HARMONICS</span>
               <span class="crt-sync-num">{telemetry().syncRatio.toFixed(1)}%</span>
             </div>
             <div class="led-meter">
               <div class="led-meter__fill" style={{ width: syncBarWidth() }} />
             </div>
             <div class="oscilloscope">
-              <svg viewBox="0 0 180 42" preserveAspectRatio="none" aria-hidden="true">
-                <path
-                  class="oscilloscope__a"
-                  d="M0 21 Q 15 3, 30 21 T 60 21 T 90 21 T 120 21 T 150 21 T 180 21"
-                />
-                <path
-                  class="oscilloscope__b"
-                  d="M0 21 Q 15 38, 30 21 T 60 21 T 90 21 T 120 21 T 150 21 T 180 21"
-                />
-              </svg>
+              <SyncHarmonics roaring={isRoaring()} syncRatio={telemetry().syncRatio} />
             </div>
           </div>
 

@@ -250,39 +250,15 @@
   }
 }
 
-.splash-stuff-btn {
-  pointer-events: auto;
+.splash-stuff {
   font-family: $font-eva-serif;
   font-style: italic;
   font-weight: 900;
-  font-size: inherit;
-  line-height: 0.9;
-  text-transform: uppercase;
   color: $eva-green;
-  background: #0c0617;
-  border-top: 2px solid $eva-green;
-  border-left: 2px solid $eva-green;
-  border-right: 2px solid #0c4d03;
-  border-bottom: 2px solid #0c4d03;
-  padding: 0.04rem 0.5rem 0.04rem 0.35rem;
-  cursor: pointer;
+  padding-right: 0.12em;
   text-shadow:
     0 0 10px rgba($eva-green, 0.8),
     2px 0 0 rgba($eva-purple, 0.9);
-
-  &:hover,
-  &:focus-visible {
-    background: $eva-green;
-    color: $bg-void;
-    text-shadow: none;
-  }
-
-  &--glitch {
-    transform: skewX(-16deg) translateX(4px);
-    background: $nerv-red;
-    color: $ink-primary;
-    border-color: $nerv-gold;
-  }
 }
 
 .splash-subbar {
@@ -382,7 +358,7 @@
   grid-column: 2;
   grid-row: 2 / 4;
   align-self: end;
-  width: 242px;
+  width: 288px;
   position: relative;
   z-index: $z-content;
   pointer-events: auto;
@@ -504,49 +480,17 @@
 }
 
 .oscilloscope {
-  background:
-    linear-gradient(rgba($eva-green, 0.16) 1px, transparent 1px),
-    linear-gradient(90deg, rgba($eva-green, 0.16) 1px, transparent 1px), $bg-vfd;
-  background-size: 16px 14px;
-  border: 1px solid rgba($eva-green, 0.55);
-  height: 44px;
+  background: #020204;
+  border: 1px solid rgba($nerv-red, 0.7);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.9);
+  height: 136px;
   overflow: hidden;
-
-  svg {
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-
-  path {
-    fill: none;
-    stroke-width: 2;
-    stroke-dasharray: 10 4;
-    animation: scope-scroll 1.05s linear infinite;
-  }
-
-  &__a {
-    stroke: $eva-green;
-  }
-
-  &__b {
-    stroke: $nerv-amber;
-    animation-direction: reverse;
-  }
 }
 
-.splash-stage[data-roaring="true"] .oscilloscope path {
-  animation-duration: 0.28s;
-  stroke: $nerv-red;
-}
-
-@keyframes scope-scroll {
-  from {
-    stroke-dashoffset: 0;
-  }
-  to {
-    stroke-dashoffset: -56;
-  }
+.sync-harmonics-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 
 // Dense 1px-Ruled CRT Data Matrix Table
