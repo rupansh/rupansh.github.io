@@ -1,4 +1,4 @@
-export type AuthorshipClass = "human" | "vibe" | "mixed";
+export type AuthorshipClass = "human" | "vibe" | "ai-assisted";
 
 export type SkillCategoryId =
   "languages" | "cicd" | "databases" | "blockchain" | "webdev" | "android" | "ai" | "misc";
@@ -6,7 +6,7 @@ export type SkillCategoryId =
 export interface SkillProjectRef {
   name: string;
   url?: string;
-  summary: string;
+  summary?: string;
   authorship: AuthorshipClass;
 }
 

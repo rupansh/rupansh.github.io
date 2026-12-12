@@ -13,7 +13,7 @@ const CORE_LANGUAGES = SKILL_SECTIONS[0]!.items;
 
 const AUTHORSHIP_LABELS: Record<AuthorshipClass, string> = {
   human: "HUMAN",
-  mixed: "MIXED",
+  "ai-assisted": "AI-ASSISTED",
   vibe: "VIBE",
 };
 
@@ -56,7 +56,10 @@ function SkillsApp() {
     return skill.animationId ?? section.fallbackScene;
   });
 
+  const isLanguageSelected = createMemo(() => selectedEntry().section.id === "languages");
+
   const filteredSelectedProjects = createMemo(() => {
+    if (!isLanguageSelected()) return [];
     const projects = selectedEntry().skill.projects ?? [];
     const f = authFilter();
     if (f === "all") return projects;
@@ -65,7 +68,7 @@ function SkillsApp() {
 
   const skillMatchesFilter = (skill: SkillEntry): boolean => {
     const f = authFilter();
-    if (f === "all") return true;
+    if (f === "all" || skill.category !== "languages") return true;
     return Boolean(skill.projects?.some((p) => p.authorship === f));
   };
 
@@ -259,71 +262,75 @@ function SkillsApp() {
                     <th>CHANNEL</th>
                     <td>{activeSceneId().toUpperCase()}</td>
                   </tr>
-                  <tr>
-                    <th>PROJECTS</th>
-                    <td>{filteredSelectedProjects().length}</td>
-                  </tr>
+                  <Show when={isLanguageSelected()}>
+                    <tr>
+                      <th>PROJECTS</th>
+                      <td>{filteredSelectedProjects().length}</td>
+                    </tr>
+                  </Show>
                 </tbody>
               </table>
 
-              <div class="skills-inspector__subhead">
-                <span>PROJECTS // 実績</span>
-                <span>{filteredSelectedProjects().length}</span>
-              </div>
+              <Show when={isLanguageSelected()}>
+                <div class="skills-inspector__subhead">
+                  <span>PROJECTS // 実績</span>
+                  <span>{filteredSelectedProjects().length}</span>
+                </div>
 
-              <Show
-                when={filteredSelectedProjects().length > 0}
-                fallback={
-                  <div class="skills-inspector__empty">
-                    {authFilter() === "all"
-                      ? "0 PROJECTS"
-                      : `0 [${authFilter().toUpperCase()}] PROJECTS`}
-                  </div>
-                }
-              >
-                <ul class="project-ref-list">
-                  <For each={filteredSelectedProjects()}>
-                    {(proj) => (
-                      <li class="project-ref">
-                        <div class="project-ref__top">
-                          <Show
-                            when={proj.url}
-                            fallback={<strong class="project-ref__name">{proj.name}</strong>}
-                          >
-                            {(href) => (
-                              <a
-                                class="project-ref__name project-ref__link"
-                                href={href()}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                              >
-                                {proj.name} ↗
-                              </a>
-                            )}
+                <Show
+                  when={filteredSelectedProjects().length > 0}
+                  fallback={
+                    <div class="skills-inspector__empty">
+                      {authFilter() === "all"
+                        ? "0 PROJECTS"
+                        : `0 [${authFilter().toUpperCase()}] PROJECTS`}
+                    </div>
+                  }
+                >
+                  <ul class="project-ref-list">
+                    <For each={filteredSelectedProjects()}>
+                      {(proj) => (
+                        <li class="project-ref">
+                          <div class="project-ref__top">
+                            <Show
+                              when={proj.url}
+                              fallback={<strong class="project-ref__name">{proj.name}</strong>}
+                            >
+                              {(href) => (
+                                <a
+                                  class="project-ref__name project-ref__link"
+                                  href={href()}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                >
+                                  {proj.name} ↗
+                                </a>
+                              )}
+                            </Show>
+                            <span class="auth-tag" data-auth={proj.authorship}>
+                              {AUTHORSHIP_LABELS[proj.authorship]}
+                            </span>
+                          </div>
+                          <Show when={proj.summary}>
+                            <p class="project-ref__summary">{proj.summary}</p>
                           </Show>
-                          <span class="auth-tag" data-auth={proj.authorship}>
-                            {AUTHORSHIP_LABELS[proj.authorship]}
-                          </span>
-                        </div>
-                        <Show when={proj.summary}>
-                          <p class="project-ref__summary">{proj.summary}</p>
-                        </Show>
-                      </li>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </Show>
+
+                <div class="auth-legend" aria-label="Authorship tags">
+                  <span class="auth-legend__title">TAGS:</span>
+                  <For each={["human", "ai-assisted", "vibe"] as AuthorshipClass[]}>
+                    {(cls) => (
+                      <span class="auth-tag" data-auth={cls}>
+                        {AUTHORSHIP_LABELS[cls]}
+                      </span>
                     )}
                   </For>
-                </ul>
+                </div>
               </Show>
-
-              <div class="auth-legend" aria-label="Authorship tags">
-                <span class="auth-legend__title">TAGS:</span>
-                <For each={["human", "mixed", "vibe"] as AuthorshipClass[]}>
-                  {(cls) => (
-                    <span class="auth-tag" data-auth={cls}>
-                      {AUTHORSHIP_LABELS[cls]}
-                    </span>
-                  )}
-                </For>
-              </div>
             </div>
           </aside>
         </section>
@@ -342,7 +349,7 @@ function SkillsApp() {
 
           <div class="skills-toolbar__group">
             <span class="skills-toolbar__label">AUTHORSHIP:</span>
-            <For each={["all", "human", "mixed", "vibe"] as AuthorshipFilter[]}>
+            <For each={["all", "human", "ai-assisted", "vibe"] as AuthorshipFilter[]}>
               {(cls) => (
                 <button
                   type="button"
@@ -383,7 +390,7 @@ function SkillsApp() {
                     </span>
                     <span class="skill-rack__meta">
                       <span class="skill-rack__count">
-                        {authFilter() === "all"
+                        {authFilter() === "all" || section.id !== "languages"
                           ? `${section.items.length}`
                           : `${matchCount()}/${section.items.length}`}
                       </span>
@@ -398,7 +405,8 @@ function SkillsApp() {
                           const isSelected = () => selectedSkillId() === skill.id;
                           const isDrawerOpen = () => Boolean(expandedSkills()[skill.id]);
                           const matches = () => skillMatchesFilter(skill);
-                          const hasProjects = () => Boolean(skill.projects?.length);
+                          const hasProjects = () =>
+                            section.id === "languages" && Boolean(skill.projects?.length);
 
                           return (
                             <div
@@ -466,7 +474,21 @@ function SkillsApp() {
                                       {(proj) => (
                                         <li>
                                           <div class="skill-cell__proj-head">
-                                            <span>{proj.name}</span>
+                                            <Show
+                                              when={proj.url}
+                                              fallback={<span>{proj.name}</span>}
+                                            >
+                                              {(href) => (
+                                                <a
+                                                  class="skill-cell__proj-link"
+                                                  href={href()}
+                                                  target="_blank"
+                                                  rel="noopener noreferrer"
+                                                >
+                                                  {proj.name} ↗
+                                                </a>
+                                              )}
+                                            </Show>
                                             <span class="auth-tag" data-auth={proj.authorship}>
                                               {AUTHORSHIP_LABELS[proj.authorship]}
                                             </span>

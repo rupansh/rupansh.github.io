@@ -119,7 +119,7 @@ body::after {
     background: rgba($eva-purple, 0.22);
   }
 
-  &[data-authorship="mixed"] {
+  &[data-authorship="ai-assisted"] {
     color: $nerv-gold;
     background: rgba($nerv-gold, 0.16);
   }

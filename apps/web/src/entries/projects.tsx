@@ -24,8 +24,8 @@ function ProjectsApp() {
         </article>
 
         <article class="magi-frame dossier-card">
-          <span class="badge-authorship" data-authorship="mixed">
-            MIXED CODED
+          <span class="badge-authorship" data-authorship="ai-assisted">
+            AI-ASSISTED
           </span>
           <h2>DOSSIER SLOT // 02</h2>
           <p>Ready to design unique presentation formats iteratively.</p>

@@ -24,6 +24,18 @@ export const SKILL_SECTIONS: SkillSection[] = [
         name: "Python",
         category: "languages",
         animationId: "python-slither",
+        projects: [
+          {
+            name: "cmapss_rul",
+            url: "https://github.com/rupansh/cmapss_rul",
+            authorship: "human",
+          },
+          {
+            name: "anima-trainer-sm120",
+            url: "https://github.com/rupansh/anima-trainer-sm120",
+            authorship: "vibe",
+          },
+        ],
       },
       {
         id: "kotlin",
@@ -31,6 +43,18 @@ export const SKILL_SECTIONS: SkillSection[] = [
         name: "Kotlin",
         category: "languages",
         animationId: "kotlin-munch",
+        projects: [
+          {
+            name: "generic-ota-app",
+            url: "https://github.com/rupansh/generic-ota-app",
+            authorship: "human",
+          },
+          {
+            name: "NFS-SAF",
+            url: "https://github.com/rupansh/NFS-SAF",
+            authorship: "vibe",
+          },
+        ],
       },
       {
         id: "cpp",
@@ -38,6 +62,13 @@ export const SKILL_SECTIONS: SkillSection[] = [
         name: "C / C++",
         category: "languages",
         animationId: "cpp-factory",
+        projects: [
+          {
+            name: "helios",
+            url: "https://github.com/winboat-org/helios",
+            authorship: "vibe",
+          },
+        ],
       },
       {
         id: "rust",
@@ -45,6 +76,43 @@ export const SKILL_SECTIONS: SkillSection[] = [
         name: "Rust",
         category: "languages",
         animationId: "rust-supercar",
+        projects: [
+          {
+            name: "shredcaster",
+            url: "https://github.com/Overclock-Validator/shredcaster",
+            authorship: "human",
+          },
+          {
+            name: "batmon",
+            url: "https://github.com/rupansh/batmon",
+            authorship: "human",
+          },
+          {
+            name: "kilogramme-tbd",
+            url: "https://github.com/rupansh/kilogramme-tbd",
+            authorship: "human",
+          },
+          {
+            name: "csgo-external-rust",
+            url: "https://github.com/rupansh/csgo-external-rust",
+            authorship: "human",
+          },
+          {
+            name: "passmenu-rs",
+            url: "https://github.com/rupansh/passmenu-rs",
+            authorship: "human",
+          },
+          {
+            name: "lightbringer",
+            url: "https://github.com/Overclock-Validator/lightbringer",
+            authorship: "ai-assisted",
+          },
+          {
+            name: "helios",
+            url: "https://github.com/winboat-org/helios",
+            authorship: "vibe",
+          },
+        ],
       },
       {
         id: "nim",
@@ -59,6 +127,18 @@ export const SKILL_SECTIONS: SkillSection[] = [
         name: "JavaScript / TypeScript",
         category: "languages",
         animationId: "jsts-glyph",
+        projects: [
+          {
+            name: "rupansh.github.io",
+            url: "https://github.com/rupansh/rupansh.github.io",
+            authorship: "human",
+          },
+          {
+            name: "YuanshenServer",
+            url: "https://github.com/rupansh/YuanshenServer",
+            authorship: "human",
+          },
+        ],
       },
       {
         id: "zig",
@@ -66,6 +146,18 @@ export const SKILL_SECTIONS: SkillSection[] = [
         name: "Zig",
         category: "languages",
         animationId: "zig-bolt",
+        projects: [
+          {
+            name: "zig-ukistub",
+            url: "https://github.com/rupansh/zig-ukistub",
+            authorship: "human",
+          },
+          {
+            name: "pszigx",
+            url: "https://github.com/rupansh/pszigx",
+            authorship: "human",
+          },
+        ],
       },
       {
         id: "go",

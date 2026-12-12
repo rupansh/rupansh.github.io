@@ -15,7 +15,7 @@ Evangelion-inspired, retro 80s/90s dark-themed personal portfolio for Rupansh Se
   - MPA entries: `index.html` (Splash), `skills/index.html`, `projects/index.html`, `blog/index.html`, `contact/index.html`, `404.html`.
   - Persistent HUD chrome (`src/components/HudShell.tsx`): navigation, rotating CD now-playing widget, Nixie vacuum tube visitor counter, tech katana cursor, `© Rupansh Sekar.` footer.
 - `apps/worker`: Cloudflare Worker + Durable Objects (`VisitorCounterDO`, `SpotifyNowPlayingDO`) + Hashnode GraphQL mirror.
-- `packages/shared`: Shared TypeScript contracts (live events, Hashnode DTOs, skills, `AuthorshipClass`: `human | vibe | mixed`).
+- `packages/shared`: Shared TypeScript contracts (live events, Hashnode DTOs, skills, `AuthorshipClass`: `human | vibe | ai-assisted`).
 - `docs/`: Minimal architecture notes. Only document non-obvious design decisions or invariants.
 
 ## Tooling & Commands

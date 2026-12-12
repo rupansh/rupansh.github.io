@@ -210,7 +210,7 @@
     color: $bg-void;
   }
 
-  &[data-active="true"][data-auth="mixed"] {
+  &[data-active="true"][data-auth="ai-assisted"] {
     background: $nerv-amber;
     color: $bg-void;
   }
@@ -502,11 +502,14 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.38rem;
+  gap: 0.24rem;
+  max-height: 215px;
+  overflow-y: auto;
+  padding-right: 0.2rem;
 }
 
 .project-ref {
-  padding: 0.4rem 0.48rem;
+  padding: 0.26rem 0.44rem;
   background: $bg-recess;
   border: 1px solid $border-hard;
   border-left: 2px solid $eva-purple;
@@ -542,7 +545,7 @@
   }
 }
 
-// Crisp Industrial Authorship Stamp Badges (human | mixed | vibe)
+// Crisp Industrial Authorship Stamp Badges (human | ai-assisted | vibe)
 .auth-tag {
   display: inline-block;
   font-size: 0.56rem;
@@ -559,7 +562,7 @@
     background: rgba($eva-green, 0.12);
   }
 
-  &[data-auth="mixed"] {
+  &[data-auth="ai-assisted"] {
     color: $nerv-gold;
     border-color: rgba($nerv-amber, 0.85);
     background: rgba($nerv-amber, 0.16);
@@ -815,6 +818,19 @@
     font-weight: 700;
     color: $ink-primary;
   }
+
+  &__proj-link {
+    color: $nerv-gold;
+    text-decoration: underline;
+    text-decoration-color: rgba($nerv-amber, 0.45);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:hover {
+      color: $eva-green;
+    }
+  }
 }
 
 .skill-chip {
@@ -884,7 +900,7 @@
     background: $eva-green;
   }
 
-  &[data-auth="mixed"] {
+  &[data-auth="ai-assisted"] {
     background: $nerv-amber;
   }
 
