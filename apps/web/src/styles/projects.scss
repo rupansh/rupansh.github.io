@@ -1,0 +1,367 @@
+@use "./tokens" as *;
+
+.projects-console {
+  position: relative;
+  min-height: calc(100dvh - 86px);
+  padding: 12px 0.7rem 1.6rem 1.45rem;
+  background:
+    radial-gradient(circle at 18% 14%, rgba($eva-purple, 0.14), transparent 45%),
+    radial-gradient(circle at 82% 18%, rgba($nerv-amber, 0.08), transparent 42%),
+    repeating-linear-gradient(0deg, rgba($nerv-amber, 0.025) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, rgba($nerv-amber, 0.025) 0 1px, transparent 1px 28px), #040407;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.projects-ruler-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba($nerv-amber, 0.85) 0 1px, transparent 1px 10px),
+    repeating-linear-gradient(90deg, rgba($eva-green, 0.85) 0 2px, transparent 2px 50px);
+  border-bottom: 1px solid rgba($nerv-amber, 0.45);
+}
+
+.projects-ruler-left {
+  position: absolute;
+  top: 8px;
+  bottom: 0;
+  left: 0;
+  width: 12px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(180deg, rgba($nerv-amber, 0.75) 0 1px, transparent 1px 10px),
+    repeating-linear-gradient(180deg, rgba($eva-green, 0.9) 0 2px, transparent 2px 50px);
+  border-right: 1px solid rgba($nerv-amber, 0.55);
+}
+
+.projects-rail {
+  border: 2px solid $nerv-amber;
+  background: rgba($bg-void, 0.94);
+  box-shadow: 0 2px 0 $bg-void;
+
+  &__hazard {
+    height: 7px;
+    background: repeating-linear-gradient(-45deg, $nerv-amber 0 9px, $bg-void 9px 18px);
+    border-bottom: 1px solid $nerv-amber;
+  }
+
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    font-size: 0.68rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  &__stamp {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: $nerv-amber;
+    color: $bg-void;
+    padding: 0.22rem 0.65rem;
+    border-right: 2px solid $bg-void;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  &__cell {
+    padding: 0.22rem 0.58rem;
+    border-right: 1px solid $border-hard;
+    color: $ink-dim;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+
+    b {
+      color: $eva-green;
+      font-weight: 700;
+    }
+
+    &--wide {
+      flex: 1 1 auto;
+    }
+  }
+
+  &__jp {
+    padding: 0.22rem 0.6rem;
+    background: rgba($nerv-red, 0.18);
+    color: $nerv-red;
+    font-weight: 700;
+    border-left: 1px solid $nerv-red;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+.projects-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  padding: 0.34rem 0.55rem;
+  background: rgba($bg-recess, 0.96);
+  border: 1px solid $border-hard;
+  border-left: 3px solid $nerv-amber;
+
+  &__label {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: $nerv-gold;
+  }
+
+  &__btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.32rem;
+  }
+}
+
+.prj-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  font: inherit;
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: $ink-primary;
+  background: linear-gradient(180deg, #252031 0%, #110f19 100%);
+  border-top: 2px solid $bevel-hi;
+  border-left: 2px solid $bevel-hi;
+  border-right: 2px solid $bevel-lo;
+  border-bottom: 2px solid $bevel-lo;
+  padding: 0.24rem 0.56rem;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    color: $nerv-gold;
+    border-top-color: $nerv-amber;
+    border-left-color: $nerv-amber;
+  }
+
+  &[data-active="true"],
+  &--primary {
+    background: $nerv-amber;
+    color: $bg-void;
+    border-top-color: $nerv-gold;
+    border-left-color: $nerv-gold;
+
+    &:hover {
+      background: $nerv-gold;
+      color: $bg-void;
+    }
+  }
+
+  &[data-active="true"][data-auth="human"] {
+    background: $eva-green;
+    color: $bg-void;
+  }
+
+  &[data-active="true"][data-auth="ai-assisted"] {
+    background: $nerv-amber;
+    color: $bg-void;
+  }
+
+  &[data-active="true"][data-auth="vibe"] {
+    background: $eva-purple;
+    color: $ink-primary;
+  }
+}
+
+.projects-rack {
+  background: rgba($bg-chassis, 0.96);
+  border-top: 2px solid $bevel-hi;
+  border-left: 2px solid $bevel-hi;
+  border-right: 2px solid $bevel-lo;
+  border-bottom: 2px solid $bevel-lo;
+  box-shadow: inset 0 0 0 1px rgba($nerv-amber, 0.48);
+
+  &__bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    background: $bg-recess;
+    border-bottom: 1px solid $nerv-amber;
+    padding: 0.26rem 0.52rem;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: $nerv-gold;
+    text-transform: uppercase;
+  }
+
+  &__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+  }
+
+  &__led {
+    width: 7px;
+    height: 7px;
+    background: $eva-green;
+    box-shadow: 0 0 7px rgba($eva-green, 0.85);
+  }
+
+  &__count {
+    color: $eva-green;
+    font-size: 0.62rem;
+  }
+}
+
+.projects-grid {
+  padding: 0.55rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.project-card {
+  background: $bg-panel-alt;
+  border-top: 1px solid $bevel-hi;
+  border-left: 1px solid $bevel-hi;
+  border-right: 1px solid $bevel-lo;
+  border-bottom: 1px solid $bevel-lo;
+  box-shadow: inset 3px 0 0 rgba($nerv-amber, 0.72);
+  padding: 0.6rem 0.68rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.46rem;
+
+  &:hover {
+    border-color: rgba($eva-green, 0.65);
+    box-shadow: inset 3px 0 0 $eva-green;
+  }
+
+  &__top {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding-bottom: 0.34rem;
+    border-bottom: 1px solid $border-hard;
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+  }
+
+  &__code {
+    background: $nerv-amber;
+    color: $bg-void;
+    font-weight: 700;
+    padding: 0.04rem 0.32rem;
+    flex-shrink: 0;
+  }
+
+  &__slug {
+    color: $ink-dim;
+    margin-right: auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: $font-display;
+    font-size: 1.32rem;
+    letter-spacing: 0.05em;
+    color: $ink-primary;
+    line-height: 1.12;
+
+    a {
+      color: $ink-primary;
+
+      &:hover {
+        color: $nerv-gold;
+      }
+    }
+  }
+
+  &__desc {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.48;
+    color: $ink-dim;
+  }
+
+  &__foot {
+    margin-top: auto;
+    padding-top: 0.42rem;
+    border-top: 1px dashed rgba($border-hard, 0.8);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  &__stack {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.28rem;
+  }
+
+  &__chip {
+    font-size: 0.58rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 0.08rem 0.36rem;
+    color: $nerv-gold;
+    background: $bg-recess;
+    border: 1px solid $border-hard;
+  }
+}
+
+.prj-auth {
+  font-size: 0.56rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 0.05rem 0.34rem;
+  border: 1px solid $border-hard;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  &[data-auth="human"] {
+    color: $eva-green;
+    border-color: rgba($eva-green, 0.75);
+    background: rgba($eva-green, 0.12);
+  }
+
+  &[data-auth="ai-assisted"] {
+    color: $nerv-gold;
+    border-color: rgba($nerv-amber, 0.85);
+    background: rgba($nerv-amber, 0.16);
+  }
+
+  &[data-auth="vibe"] {
+    color: #c29dff;
+    border-color: rgba($eva-purple, 0.9);
+    background: rgba($eva-purple, 0.22);
+  }
+}
+
+@media (max-width: $bp-md) {
+  .projects-console {
+    padding: 12px 0.45rem 1.4rem 1.05rem;
+  }
+
+  .projects-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .projects-rail__cell--wide {
+    display: none;
+  }
+}

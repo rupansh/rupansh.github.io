@@ -1,0 +1,489 @@
+@use "./tokens" as *;
+
+.contact-console {
+  position: relative;
+  min-height: calc(100dvh - 86px);
+  padding: 12px 0.7rem 1.6rem 1.45rem;
+  background:
+    radial-gradient(circle at 20% 16%, rgba($eva-purple, 0.14), transparent 46%),
+    radial-gradient(circle at 82% 18%, rgba($nerv-amber, 0.08), transparent 42%),
+    repeating-linear-gradient(0deg, rgba($nerv-amber, 0.025) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, rgba($nerv-amber, 0.025) 0 1px, transparent 1px 28px), #040407;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.contact-ruler-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 8px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(90deg, rgba($nerv-amber, 0.85) 0 1px, transparent 1px 10px),
+    repeating-linear-gradient(90deg, rgba($eva-green, 0.85) 0 2px, transparent 2px 50px);
+  border-bottom: 1px solid rgba($nerv-amber, 0.45);
+}
+
+.contact-ruler-left {
+  position: absolute;
+  top: 8px;
+  bottom: 0;
+  left: 0;
+  width: 12px;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(180deg, rgba($nerv-amber, 0.75) 0 1px, transparent 1px 10px),
+    repeating-linear-gradient(180deg, rgba($eva-green, 0.9) 0 2px, transparent 2px 50px);
+  border-right: 1px solid rgba($nerv-amber, 0.55);
+}
+
+.contact-rail {
+  border: 2px solid $nerv-amber;
+  background: rgba($bg-void, 0.94);
+  box-shadow: 0 2px 0 $bg-void;
+
+  &__hazard {
+    height: 7px;
+    background: repeating-linear-gradient(-45deg, $nerv-amber 0 9px, $bg-void 9px 18px);
+    border-bottom: 1px solid $nerv-amber;
+  }
+
+  &__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    font-size: 0.68rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+  }
+
+  &__stamp {
+    margin: 0;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: $nerv-amber;
+    color: $bg-void;
+    padding: 0.22rem 0.65rem;
+    border-right: 2px solid $bg-void;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  &__cell {
+    padding: 0.22rem 0.58rem;
+    border-right: 1px solid $border-hard;
+    color: $ink-dim;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+
+    b {
+      color: $eva-green;
+      font-weight: 700;
+    }
+
+    &--wide {
+      flex: 1 1 auto;
+    }
+  }
+
+  &__jp {
+    padding: 0.22rem 0.6rem;
+    background: rgba($nerv-red, 0.18);
+    color: $nerv-red;
+    font-weight: 700;
+    border-left: 1px solid $nerv-red;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+.contact-rack {
+  background: rgba($bg-chassis, 0.96);
+  border-top: 2px solid $bevel-hi;
+  border-left: 2px solid $bevel-hi;
+  border-right: 2px solid $bevel-lo;
+  border-bottom: 2px solid $bevel-lo;
+  box-shadow: inset 0 0 0 1px rgba($nerv-amber, 0.48);
+  display: flex;
+  flex-direction: column;
+
+  &__bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    background: $bg-recess;
+    border-bottom: 1px solid $nerv-amber;
+    padding: 0.24rem 0.5rem;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: $nerv-gold;
+    text-transform: uppercase;
+  }
+
+  &__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+  }
+
+  &__led {
+    width: 7px;
+    height: 7px;
+    background: $eva-green;
+    box-shadow: 0 0 7px rgba($eva-green, 0.85);
+  }
+
+  &__badge {
+    background: $nerv-amber;
+    color: $bg-void;
+    padding: 0.04rem 0.34rem;
+    font-size: 0.6rem;
+    font-weight: 700;
+  }
+
+  &__count {
+    color: $eva-green;
+    font-size: 0.62rem;
+  }
+}
+
+.contact-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.28rem;
+  font: inherit;
+  font-size: 0.63rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: $ink-primary;
+  background: linear-gradient(180deg, #252031 0%, #110f19 100%);
+  border-top: 2px solid $bevel-hi;
+  border-left: 2px solid $bevel-hi;
+  border-right: 2px solid $bevel-lo;
+  border-bottom: 2px solid $bevel-lo;
+  padding: 0.24rem 0.56rem;
+  cursor: pointer;
+
+  &--xs {
+    font-size: 0.58rem;
+    padding: 0.1rem 0.4rem;
+    border-width: 1px;
+  }
+
+  &:hover,
+  &:focus-visible {
+    color: $nerv-gold;
+    border-top-color: $nerv-amber;
+    border-left-color: $nerv-amber;
+  }
+
+  &--primary {
+    background: $nerv-amber;
+    color: $bg-void;
+    border-top-color: $nerv-gold;
+    border-left-color: $nerv-gold;
+
+    &:hover {
+      background: $nerv-gold;
+      color: $bg-void;
+    }
+  }
+
+  &[data-copied="true"] {
+    background: $eva-green;
+    color: $bg-void;
+    border-top-color: #a6ff96;
+    border-left-color: #a6ff96;
+  }
+}
+
+// Upper RF Transceiver + Bus Telemetry Split
+.contact-transceiver {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(290px, 0.95fr);
+  gap: 0.55rem;
+  align-items: stretch;
+}
+
+.contact-scope {
+  &__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  &__freq {
+    color: $eva-green;
+    font-size: 0.62rem;
+  }
+
+  &__screen {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 185px;
+    margin: 0.42rem;
+    background: radial-gradient(ellipse at 50% 48%, rgba(#111a14, 0.75) 0%, #020304 82%), #020204;
+    border: 2px solid $border-hard;
+    box-shadow:
+      inset 0 0 24px rgba(0, 0, 0, 0.95),
+      inset 0 0 0 1px rgba($eva-green, 0.25);
+    overflow: hidden;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.25) 0 1px, transparent 1px 3px);
+    }
+  }
+
+  &__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  &__hud-tl,
+  &__hud-br {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+    font-size: 0.58rem;
+    letter-spacing: 0.1em;
+    padding: 0.1rem 0.34rem;
+    background: rgba($bg-void, 0.78);
+    border: 1px solid rgba($nerv-amber, 0.38);
+    text-transform: uppercase;
+  }
+
+  &__hud-tl {
+    top: 8px;
+    left: 10px;
+    color: $nerv-gold;
+  }
+
+  &__hud-br {
+    right: 10px;
+    bottom: 8px;
+    color: $eva-green;
+  }
+}
+
+.contact-bus {
+  &__body {
+    padding: 0.48rem 0.55rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    flex: 1 1 auto;
+  }
+}
+
+.contact-spec-table {
+  width: 100%;
+  border-collapse: collapse;
+  border: 1px solid $border-hard;
+  font-size: 0.64rem;
+  letter-spacing: 0.08em;
+
+  th,
+  td {
+    padding: 0.24rem 0.46rem;
+    border-bottom: 1px solid $border-hard;
+  }
+
+  tr:last-child th,
+  tr:last-child td {
+    border-bottom: 0;
+  }
+
+  th {
+    text-align: left;
+    color: $nerv-amber;
+    background: $bg-recess;
+    border-right: 1px solid $border-hard;
+    width: 30%;
+  }
+
+  td {
+    color: $eva-green;
+    font-weight: 700;
+    text-align: right;
+    background: rgba($bg-void, 0.5);
+    word-break: break-all;
+  }
+}
+
+.contact-log {
+  margin-top: auto;
+  padding: 0.4rem 0.48rem;
+  background: $bg-vfd;
+  border: 1px solid rgba($eva-green, 0.42);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  color: $eva-green;
+  min-height: 70px;
+
+  &__line {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &:not(:first-child) {
+      opacity: 0.62;
+    }
+  }
+}
+
+// 6-Channel Switchboard Patch Bay
+.contact-grid {
+  padding: 0.55rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.channel-card {
+  background: $bg-panel-alt;
+  border-top: 1px solid $bevel-hi;
+  border-left: 1px solid $bevel-hi;
+  border-right: 1px solid $bevel-lo;
+  border-bottom: 1px solid $bevel-lo;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  padding: 0.55rem 0.6rem;
+
+  &--active {
+    border-color: $eva-green;
+    box-shadow:
+      inset 3px 0 0 $eva-green,
+      0 0 12px rgba($eva-green, 0.14);
+  }
+
+  &__top {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding-bottom: 0.34rem;
+    border-bottom: 1px solid $border-hard;
+    font-size: 0.6rem;
+    letter-spacing: 0.09em;
+  }
+
+  &__code {
+    background: $nerv-amber;
+    color: $bg-void;
+    font-weight: 700;
+    padding: 0.04rem 0.3rem;
+  }
+
+  &__freq {
+    color: $ink-dim;
+    margin-right: auto;
+  }
+
+  &__led {
+    width: 7px;
+    height: 7px;
+    background: #2b231d;
+    border: 1px solid rgba($ink-primary, 0.25);
+
+    &[data-on="true"] {
+      background: $eva-green;
+      box-shadow: 0 0 6px rgba($eva-green, 0.9);
+    }
+  }
+
+  &__main {
+    display: flex;
+    align-items: center;
+    gap: 0.72rem;
+    min-width: 0;
+  }
+
+  // Clean static clearspace box for official unmodified brand SVGs (no animation, no distortion)
+  &__logo {
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    background: #0a0910;
+    border: 1px solid $border-hard;
+
+    img {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+      display: block;
+      user-select: none;
+    }
+  }
+
+  &__info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.16rem;
+    min-width: 0;
+  }
+
+  &__name {
+    margin: 0;
+    font-family: $font-display;
+    font-size: 1.12rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: $ink-primary;
+    line-height: 1.1;
+  }
+
+  &__handle {
+    font-size: 0.7rem;
+    color: $nerv-gold;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__actions {
+    margin-top: auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.38rem;
+  }
+}
+
+@media (max-width: $bp-lg) {
+  .contact-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: $bp-md) {
+  .contact-console {
+    padding: 12px 0.45rem 1.4rem 1.05rem;
+  }
+
+  .contact-transceiver,
+  .contact-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .contact-rail__cell--wide {
+    display: none;
+  }
+}
