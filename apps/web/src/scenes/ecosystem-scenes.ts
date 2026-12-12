@@ -431,15 +431,15 @@ function drawTuxMascot(ctx: SceneFrameCtx, builderMode: boolean): void {
 }
 
 /**
- * 4. MATLAB — True fundamental vibration mode (first eigenfunction u(x,y)) of
- * a clamped L-shaped membrane governed by ∇²u + λ₁u = 0 (270° re-entrant corner),
- * numerically solved once on startup via inverse-Laplacian iteration and rendered
- * as a painter-sorted 3D Phong-shaded surface matching MATLAB's dual-lit logo!
+ * 4. MATLAB — Wireframe animation of the official MathWorks L-shaped membrane
+ * (`L = 160 * membrane(1, m)`, fundamental eigenmode ∇²u + λ₁u = 0 with 270°
+ * re-entrant corner) projected through the exact official MATLAB logo perspective
+ * camera (CameraPosition [-145.5, -229.7, 283.6], Target [77.4, 60.2, 63.9],
+ * Up [0, 0, 1], ViewAngle 36.7°, DataAspectRatio [1, 1, 0.9]).
  */
 interface MembraneGrid {
-  n: number;
+  m: number;
   u: Float32Array;
-  mask: Uint8Array;
 }
 
 let cachedMembrane: MembraneGrid | undefined;
@@ -447,38 +447,33 @@ let cachedMembrane: MembraneGrid | undefined;
 function getMatlabMembrane(): MembraneGrid {
   if (cachedMembrane) return cachedMembrane;
 
-  const n = 22; // 23x23 vertices -> 22x22 cells on [-1, 1]^2 minus 1 quadrant
+  // 2m+1 = 21 -> 20x20 grid (crisp readable 3D wireframe density matching membrane(1, 10))
+  const m = 10;
+  const n = m * 2;
   const stride = n + 1;
-  const half = n >> 1; // index 11 corresponds to (0, 0) re-entrant corner
   const u = new Float32Array(stride * stride);
-  const mask = new Uint8Array(stride * stride); // 1 = interior free node, 0 = clamped boundary or cutout
+  const free = new Uint8Array(stride * stride);
 
-  // Domain: L = ([-1,1] x [-1,1]) \ ((0,1] x [-1,0))
-  // i = 0..n maps x in [-1, 1], j = 0..n maps y in [-1, 1]
-  // Cutout quadrant: i > half && j < half
-  const isInsideL = (i: number, j: number): boolean => !(i > half && j < half);
-
-  for (let j = 1; j < n; j++) {
-    for (let i = 1; i < n; i++) {
-      if (!isInsideL(i, j)) continue;
-      // Exclude the re-entrant boundary segments (i === half && j <= half) and (j === half && i >= half)
-      if ((i === half && j <= half) || (j === half && i >= half)) continue;
-      mask[j * stride + i] = 1;
-      u[j * stride + i] = 1.0;
+  // Official MATLAB membrane(1, m) layout on X = col in [0..2m], Y = row in [0..2m]:
+  // Zero/clamped cutout quadrant is X <= m && Y >= m (projects to the iconic flat cyan-teal left wing!)
+  for (let row = 1; row < n; row++) {
+    for (let col = 1; col < n; col++) {
+      if (col <= m && row >= m) continue;
+      free[row * stride + col] = 1;
+      u[row * stride + col] = 1.0;
     }
   }
 
-  // Inverse power iteration for the lowest eigenmode of (-∇² u = λ₁ u, u|∂Ω = 0):
-  // Repeatedly solve -∇² v = u via Gauss-Seidel SOR and renormalize!
+  // Inverse power iteration solving -∇²u = λ₁u (u = 0 on ∂Ω including the 270° re-entrant corner)
   const v = new Float32Array(stride * stride);
-  const omega = 1.55;
-  for (let outer = 0; outer < 14; outer++) {
+  const omega = 1.52;
+  for (let outer = 0; outer < 16; outer++) {
     v.set(u);
     for (let gs = 0; gs < 18; gs++) {
-      for (let j = 1; j < n; j++) {
-        for (let i = 1; i < n; i++) {
-          const idx = j * stride + i;
-          if (!mask[idx]) continue;
+      for (let row = 1; row < n; row++) {
+        for (let col = 1; col < n; col++) {
+          const idx = row * stride + col;
+          if (!free[idx]) continue;
           const avg =
             0.25 *
             (v[idx - 1]! + v[idx + 1]! + v[idx - stride]! + v[idx + stride]! + u[idx]! * 0.08);
@@ -495,138 +490,144 @@ function getMatlabMembrane(): MembraneGrid {
     }
   }
 
-  cachedMembrane = { n, u, mask };
+  cachedMembrane = { m, u };
   return cachedMembrane;
 }
 
 function drawMatlabMembrane({ g, w, h, t }: SceneFrameCtx): void {
-  const { n, u } = getMatlabMembrane();
+  const { m, u } = getMatlabMembrane();
+  const n = m * 2;
   const stride = n + 1;
-  const half = n >> 1;
 
-  // Standing-wave fundamental vibration oscillation matching MATLAB's sharp dramatic peak
-  const modeAmp = 0.88 + 0.34 * Math.sin(t * 2.5);
-  const yaw = -0.56 + Math.sin(t * 0.72) * 0.12;
-  const pitch = 0.42;
+  // Standing-wave oscillation of the fundamental eigenmode (cos/sin breathing around full logo amplitude)
+  const waveAmp = 0.72 + 0.32 * Math.sin(t * 2.4);
 
-  const cyaw = Math.cos(yaw);
-  const syaw = Math.sin(yaw);
-  const cpitch = Math.cos(pitch);
-  const spitch = Math.sin(pitch);
-
-  const scale = Math.min(w * 0.21, h * 0.44);
-  const originX = w * 0.51;
-  const originY = h * 0.78;
-
-  const project = (x: number, y: number, z: number): { sx: number; sy: number; depth: number } => {
-    // Rotate around Z (yaw) then tilt around X (pitch)
-    const rx = x * cyaw - y * syaw;
-    const ry = x * syaw + y * cyaw;
-    const sy = ry * spitch - z * cpitch;
-    const depth = ry * cpitch + z * spitch;
-    return {
-      sx: originX + rx * scale,
-      sy: originY + sy * scale,
-      depth,
-    };
+  // Exact official MathWorks camera properties from "Creating the MATLAB Logo",
+  // with a gentle orbital sway (±7°) so the 3D wireframe depth reads unmistakably.
+  const sway = Math.sin(t * 0.7) * 0.12;
+  const target = { x: 77.4, y: 60.2, z: 63.9 };
+  const baseCamOff = { x: -145.5 - target.x, y: -229.7 - target.y, z: 283.6 - target.z };
+  const cs = Math.cos(sway);
+  const ss = Math.sin(sway);
+  const cam = {
+    x: target.x + baseCamOff.x * cs - baseCamOff.y * ss,
+    y: target.y + baseCamOff.x * ss + baseCamOff.y * cs,
+    z: target.z + baseCamOff.z,
   };
 
-  interface Quad {
-    pts: number[];
-    depth: number;
-    color: number;
+  // Account for MATLAB's DataAspectRatio = [1, 1, 0.9] -> divide Z by 0.9
+  const aspectZ = 1 / 0.9;
+  const camS = { x: cam.x, y: cam.y, z: cam.z * aspectZ };
+  const tgtS = { x: target.x, y: target.y, z: target.z * aspectZ };
+
+  // Build camera basis (Forward, Right, Up)
+  let fx = tgtS.x - camS.x;
+  let fy = tgtS.y - camS.y;
+  let fz = tgtS.z - camS.z;
+  const fLen = Math.hypot(fx, fy, fz) || 1;
+  fx /= fLen;
+  fy /= fLen;
+  fz /= fLen;
+
+  // Right = normalize(Forward x [0, 0, 1]) = normalize([fy, -fx, 0])
+  const rLen = Math.hypot(fy, -fx) || 1;
+  const rx = fy / rLen;
+  const ry = -fx / rLen;
+  const rz = 0;
+
+  // True camera Up = Right x Forward
+  const ux = ry * fz - rz * fy;
+  const uy = rz * fx - rx * fz;
+  const uz = rx * fy - ry * fx;
+
+  // CameraViewAngle = 36.7°
+  const fovRad = (36.7 * Math.PI) / 180;
+  const focal = (Math.min(w, h) * 0.92) / (2 * Math.tan(fovRad * 0.5));
+  const cx = w * 0.52;
+  const cy = h * 0.54;
+
+  // Project all (n+1)x(n+1) grid vertices once
+  const sx = new Float32Array(stride * stride);
+  const sy = new Float32Array(stride * stride);
+  const sz = new Float32Array(stride * stride);
+  const zv = new Float32Array(stride * stride);
+
+  for (let row = 0; row <= n; row++) {
+    const wy = 1 + (row / n) * 200; // YLim [1, 201]
+    for (let col = 0; col <= n; col++) {
+      const idx = row * stride + col;
+      const wx = 1 + (col / n) * 200; // XLim [1, 201]
+      const wz = u[idx]! * 160 * waveAmp;
+      zv[idx] = u[idx]!;
+
+      const dx = wx - camS.x;
+      const dy = wy - camS.y;
+      const dz = wz * aspectZ - camS.z;
+
+      const depth = dx * fx + dy * fy + dz * fz;
+      const px = dx * rx + dy * ry + dz * rz;
+      const py = dx * ux + dy * uy + dz * uz;
+      const invD = focal / Math.max(10, depth);
+
+      sx[idx] = cx + px * invD;
+      sy[idx] = cy - py * invD;
+      sz[idx] = depth;
+    }
   }
 
-  const quads: Quad[] = [];
+  // Painter-sorted wireframe quads (subtle dark void occluder fill + glowing MATLAB-colored wireframe)
+  interface WireQuad {
+    pts: number[];
+    depth: number;
+    edgeColor: number;
+    edgeAlpha: number;
+    isFlatWing: boolean;
+  }
 
-  // Normalized directional lights reproducing the iconic MATLAB logo shading:
-  // Warm molten orange-red/yellow key light from front-right, cool cyan-teal rim light from back-left
-  const warmL = { x: 0.72, y: 0.42, z: 0.55 };
-  const coolL = { x: -0.78, y: -0.32, z: 0.54 };
-  const viewV = { x: -syaw * cpitch, y: cyaw * cpitch, z: spitch };
+  const quads: WireQuad[] = [];
+  for (let row = 0; row < n; row++) {
+    for (let col = 0; col < n; col++) {
+      const i00 = row * stride + col;
+      const i10 = i00 + 1;
+      const i11 = i00 + stride + 1;
+      const i01 = i00 + stride;
 
-  for (let j = 0; j < n; j++) {
-    for (let i = 0; i < n; i++) {
-      // Skip the excluded 90-degree cutout quadrant (i >= half && j < half)
-      if (i >= half && j < half) continue;
+      const avgU = (zv[i00]! + zv[i10]! + zv[i11]! + zv[i01]!) * 0.25;
+      const isFlatWing = col < m && row >= m;
 
-      const x0 = (i / n) * 2 - 1;
-      const x1 = ((i + 1) / n) * 2 - 1;
-      const y0 = (j / n) * 2 - 1;
-      const y1 = ((j + 1) / n) * 2 - 1;
-
-      const z00 = u[j * stride + i]! * 1.92 * modeAmp;
-      const z10 = u[j * stride + (i + 1)]! * 1.92 * modeAmp;
-      const z11 = u[(j + 1) * stride + (i + 1)]! * 1.92 * modeAmp;
-      const z01 = u[(j + 1) * stride + i]! * 1.92 * modeAmp;
-
-      const p00 = project(x0, y0, z00);
-      const p10 = project(x1, y0, z10);
-      const p11 = project(x1, y1, z11);
-      const p01 = project(x0, y1, z01);
-
-      // Compute 3D surface normal from cell diagonals
-      const ax = x1 - x0;
-      const ay = y1 - y0;
-      const az = z11 - z00;
-      const bx = x0 - x1;
-      const by = y1 - y0;
-      const bz = z01 - z10;
-      let nx = ay * bz - az * by;
-      let ny = az * bx - ax * bz;
-      let nz = ax * by - ay * bx;
-      const nLen = Math.hypot(nx, ny, nz) || 1;
-      nx /= nLen;
-      ny /= nLen;
-      nz /= nLen;
-      if (nz < 0) {
-        nx = -nx;
-        ny = -ny;
-        nz = -nz;
+      // Color wireframe edges using MATLAB's exact dual-light palette:
+      // Cyan-teal on the flat z=0 wing -> deep crimson -> fiery orange -> bright yellow crest
+      let edgeColor: number;
+      if (isFlatWing) {
+        edgeColor = rgbHex(38, 178, 206);
+      } else if (avgU < 0.22) {
+        const k = avgU / 0.22;
+        edgeColor = rgbHex(46 + k * 145, 130 - k * 90, 155 - k * 125);
+      } else if (avgU < 0.65) {
+        const k = (avgU - 0.22) / 0.43;
+        edgeColor = rgbHex(210 + k * 45, 42 + k * 96, 20 + k * 4);
+      } else {
+        const k = Math.min(1, (avgU - 0.65) / 0.35);
+        edgeColor = rgbHex(255, 138 + k * 105, 24 + k * 78);
       }
 
-      const avgZ = (z00 + z10 + z11 + z01) * 0.25;
-      const dWarm = Math.max(0, nx * warmL.x + ny * warmL.y + nz * warmL.z);
-      const dCool = Math.max(0, nx * coolL.x + ny * coolL.y + nz * coolL.z);
-
-      // Blinn-Phong specular ridge highlight on the fiery orange peak
-      const hx = warmL.x + viewV.x;
-      const hy = warmL.y + viewV.y;
-      const hz = warmL.z + viewV.z;
-      const hLen = Math.hypot(hx, hy, hz) || 1;
-      const spec = Math.pow(Math.max(0, (nx * hx + ny * hy + nz * hz) / hLen), 14);
-
-      // Blend cool teal-cyan on the flat left wing with deep crimson -> fiery orange -> bright yellow ridge
-      const wingFactor =
-        Math.max(0, Math.min(1, (-x0 - y0 * 0.35 + 0.12) * 1.05)) * (1 - Math.min(1, avgZ * 0.55));
-      const crestBoost = Math.pow(Math.min(1, avgZ / 1.55), 1.6);
-      const warmR = 110 + dWarm * 165 + spec * 110 + crestBoost * 40;
-      const warmG = 8 + Math.pow(dWarm, 1.45) * 150 + spec * 195 + crestBoost * 75;
-      const warmB = 4 + spec * 55;
-
-      const coolR = 26 + dCool * 62;
-      const coolG = 104 + dCool * 108;
-      const coolB = 128 + dCool * 112;
-
-      const r = warmR * (1 - wingFactor) + coolR * wingFactor;
-      const gr = warmG * (1 - wingFactor) + coolG * wingFactor;
-      const b = warmB * (1 - wingFactor) + coolB * wingFactor;
-
       quads.push({
-        pts: [p00.sx, p00.sy, p10.sx, p10.sy, p11.sx, p11.sy, p01.sx, p01.sy],
-        depth: (p00.depth + p10.depth + p11.depth + p01.depth) * 0.25,
-        color: rgbHex(r, gr, b),
+        pts: [sx[i00]!, sy[i00]!, sx[i10]!, sy[i10]!, sx[i11]!, sy[i11]!, sx[i01]!, sy[i01]!],
+        depth: (sz[i00]! + sz[i10]! + sz[i11]! + sz[i01]!) * 0.25,
+        edgeColor,
+        edgeAlpha: isFlatWing ? 0.68 : 0.78 + avgU * 0.22,
+        isFlatWing,
       });
     }
   }
 
-  // Painter's algorithm: draw farthest quads first so near ridges occlude back slopes cleanly
-  quads.sort((a, b) => a.depth - b.depth);
+  // Farthest-to-nearest painter order for crisp hidden-line hollow wireframe look!
+  quads.sort((a, b) => b.depth - a.depth);
 
   for (const q of quads) {
     g.poly(q.pts)
-      .fill({ color: q.color, alpha: 1 })
-      .stroke({ width: 0.75, color: q.color, alpha: 1 });
+      .fill({ color: 0x040407, alpha: q.isFlatWing ? 0.58 : 0.74 })
+      .stroke({ width: q.isFlatWing ? 1.0 : 1.25, color: q.edgeColor, alpha: q.edgeAlpha });
   }
 }
 
@@ -788,72 +789,67 @@ function drawAospCogs({ g, w, h, t }: SceneFrameCtx): void {
 }
 
 /**
- * 7. AI: PYTORCH — Official PyTorch fiery #EE4C2C open flame ring & upper-right
- * detached spark dot with animated rising embers and pulsing flame halo.
+ * 7. AI: PYTORCH — Official PyTorch #EE4C2C teardrop-ring mark: exact 225°
+ * circular arc from -45° (flat radial end) clockwise to -135°, transitioning
+ * tangentially at 45° up-right to a crisp vertical-cut flame tip at x = cx,
+ * paired with the floating upper-right circular dot and rising fiery embers.
  */
 function drawAiPyTorch({ g, w, h, t }: SceneFrameCtx): void {
   const cx = w * 0.5;
-  const cy = h * 0.54;
-  const r = Math.min(h * 0.28, 54);
+  const cy = h * 0.58;
+  const pulse = 1 + Math.sin(t * 3.8) * 0.03;
+  const rOut = Math.min(h * 0.27, 54) * pulse;
+  const rIn = rOut * 0.76; // exact official PyTorch uniform band thickness
   const torchRed = 0xee4c2c;
   const flameOrange = 0xff822e;
 
-  // Rising glowing ember particles
+  // Rising glowing ember particles behind the flame mark
   for (let i = 0; i < 12; i++) {
-    const life = (((t * 0.72 + i / 12) % 1) + 1) % 1;
-    const px = cx + Math.sin(i * 2.3 + t * 2) * (r * 0.9);
-    const py = cy + r * 0.5 - life * (h * 0.72);
-    const sz = (1 - life) * 3.8 + 1;
+    const life = (((t * 0.68 + i / 12) % 1) + 1) % 1;
+    const px = cx + Math.sin(i * 2.3 + t * 1.9) * (rOut * 0.85);
+    const py = cy + rOut * 0.45 - life * (h * 0.74);
+    const sz = (1 - life) * 3.2 + 0.9;
     g.circle(px, py, sz).fill({
       color: i % 2 === 0 ? flameOrange : 0xffdf73,
-      alpha: Math.sin(life * Math.PI) * 0.75,
+      alpha: Math.sin(life * Math.PI) * 0.72,
     });
   }
 
-  const pulse = 1 + Math.sin(t * 4.2) * 0.035;
-  const R = r * pulse;
+  // Build exact closed polygon for the official PyTorch teardrop ring:
+  // Outer boundary: flat cut at -PI/4 -> clockwise arc to +5*PI/4 (-135°) -> 45° tangent to sharp tip (cx, cy - rOut*sqrt(2))
+  // Vertical knife-cut straight down to inner tip (cx, cy - rIn*sqrt(2))
+  // Inner boundary: 45° tangent back to -135° -> counter-clockwise arc back to -PI/4
+  const startA = -Math.PI * 0.25; // -45° (top-right flat radial cut)
+  const endA = Math.PI * 1.25; // +225° === -135° (top-left tangent point)
+  const arcSteps = 44;
+  const sqrt2 = Math.SQRT2;
 
-  // Official PyTorch ring: open gap at upper-right (~ -45 deg) with flame-point tail extending straight up!
-  const startA = -Math.PI * 0.14;
-  const endA = Math.PI * 1.5; // sweeps clockwise around bottom & left up to exact 12 o'clock top
-  const arcSteps = 36;
-
-  // Glow pass
-  g.moveTo(cx + Math.cos(startA) * R, cy + Math.sin(startA) * R);
-  for (let i = 1; i <= arcSteps; i++) {
+  const pts: number[] = [];
+  // Outer arc clockwise (-45° -> 225°)
+  for (let i = 0; i <= arcSteps; i++) {
     const a = startA + (i / arcSteps) * (endA - startA);
-    g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+    pts.push(cx + Math.cos(a) * rOut, cy + Math.sin(a) * rOut);
   }
-  // Sharp flame-tip rising cleanly from 12 o'clock and tapering slightly right (exact PyTorch flame hook)
-  g.lineTo(cx + R * 0.24, cy - R * 1.48).stroke({
-    width: 17,
-    color: torchRed,
-    alpha: 0.22,
-    cap: "round",
-    join: "round",
-  });
-
-  // Main crisp PyTorch fiery ring stroke
-  g.moveTo(cx + Math.cos(startA) * R, cy + Math.sin(startA) * R);
-  for (let i = 1; i <= arcSteps; i++) {
+  // Sharp vertical-cut flame tip at x = cx
+  pts.push(cx, cy - rOut * sqrt2);
+  pts.push(cx, cy - rIn * sqrt2);
+  // Inner arc counter-clockwise (225° -> -45°)
+  for (let i = arcSteps; i >= 0; i--) {
     const a = startA + (i / arcSteps) * (endA - startA);
-    g.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+    pts.push(cx + Math.cos(a) * rIn, cy + Math.sin(a) * rIn);
   }
-  g.lineTo(cx + R * 0.24, cy - R * 1.48).stroke({
-    width: 10.5,
-    color: torchRed,
-    alpha: 1,
-    cap: "round",
-    join: "round",
-  });
 
-  // Iconic detached PyTorch spark dot hovering in the upper-right gap
-  const dotBob = Math.sin(t * 5.2) * 3;
-  const dotX = cx + R * 0.62;
-  const dotY = cy - R * 0.72 + dotBob;
-  g.circle(dotX, dotY, 10).fill({ color: flameOrange, alpha: 0.28 });
-  g.circle(dotX, dotY, 6.2).fill({ color: torchRed, alpha: 1 });
-  g.circle(dotX - 1, dotY - 1, 2.2).fill({ color: 0xffe49e, alpha: 0.9 });
+  // Subtle warm outer glow + razor-crisp official #EE4C2C PyTorch silhouette
+  g.poly(pts).stroke({ width: 6, color: torchRed, alpha: 0.16 });
+  g.poly(pts).fill({ color: torchRed, alpha: 1 });
+
+  // Official floating circular dot positioned cleanly in the upper-right diagonal gap
+  const dotBob = Math.sin(t * 4.6) * 2.4;
+  const dotR = (rOut - rIn) * 0.56;
+  const dotX = cx + rOut * 0.36;
+  const dotY = cy - rOut * 0.9 + dotBob;
+  g.circle(dotX, dotY, dotR * 1.45).fill({ color: flameOrange, alpha: 0.2 });
+  g.circle(dotX, dotY, dotR).fill({ color: torchRed, alpha: 1 });
 }
 
 /**
