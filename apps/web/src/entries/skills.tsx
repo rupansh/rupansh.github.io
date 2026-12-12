@@ -39,8 +39,13 @@ function SkillsApp() {
     ai: true,
     misc: true,
   });
+  const initialSkillParam = new URLSearchParams(window.location.search).get("skill");
+  const initialSkillId = initialSkillParam
+    ? findSkillWithSection(initialSkillParam).skill.id
+    : "python";
+
   const [expandedSkills, setExpandedSkills] = createSignal<Record<string, boolean>>({});
-  const [selectedSkillId, setSelectedSkillId] = createSignal<string>("python");
+  const [selectedSkillId, setSelectedSkillId] = createSignal<string>(initialSkillId);
   const [authFilter, setAuthFilter] = createSignal<AuthorshipFilter>("all");
   const [autoCycle, setAutoCycle] = createSignal<boolean>(false);
   const [stageReady, setStageReady] = createSignal<boolean>(false);

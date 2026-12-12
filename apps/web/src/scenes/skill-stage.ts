@@ -1,4 +1,5 @@
 import { Application, Graphics } from "pixi.js";
+import { ECOSYSTEM_SCENE_DRAWERS } from "./ecosystem-scenes.ts";
 import { LANGUAGE_SCENE_DRAWERS, type SceneFrameCtx } from "./language-scenes.ts";
 
 export interface SkillStageHandle {
@@ -11,10 +12,20 @@ const SCENE_ACCENTS: Record<string, number> = {
   "kotlin-munch": 0x7f52ff,
   "cpp-factory": 0xff6a00,
   "rust-supercar": 0xb7410e,
-  "nim-crown": 0xffe953,
+  "nim-crown": 0xf3d400,
   "jsts-glyph": 0x3178c6,
   "zig-bolt": 0xf7a41d,
   "go-gopher": 0x00add8,
+  "docker-whale": 0x1d63ed,
+  "linux-tux": 0xff9e00,
+  "linux-tux-builder": 0xffd000,
+  "matlab-membrane": 0xe84810,
+  "solana-pulse": 0x00ffa3,
+  "aosp-cogs": 0x3ddc84,
+  "ai-pytorch": 0xee4c2c,
+  "ai-tensorflow": 0xff6f00,
+  "ai-sklearn": 0x3499cd,
+  "ai-diffusers": 0xffd21e,
   "cat-cicd": 0x39ff14,
   "cat-databases": 0xffbe2e,
   "cat-blockchain": 0x7834ff,
@@ -327,6 +338,7 @@ export async function mountSkillStage(container: HTMLElement): Promise<SkillStag
 
     const drawer =
       LANGUAGE_SCENE_DRAWERS[activeId] ??
+      ECOSYSTEM_SCENE_DRAWERS[activeId] ??
       SUBSYSTEM_SCENE_DRAWERS[activeId] ??
       LANGUAGE_SCENE_DRAWERS["python-slither"]!;
 

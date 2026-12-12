@@ -1,4 +1,4 @@
-import type { Graphics } from "pixi.js";
+import { FillGradient, type Graphics } from "pixi.js";
 
 export interface SceneFrameCtx {
   g: Graphics;
@@ -8,187 +8,287 @@ export interface SceneFrameCtx {
   dt: number;
 }
 
-/**
- * 1. PYTHON — Articulated blue/gold python serpent slithering in a smooth
- * sinusoidal wave across the CRT stage with diamond scales, glowing eyes,
- * and an animated flickering crimson forked tongue.
- */
-function drawPythonSlither({ g, w, h, t }: SceneFrameCtx): void {
-  const segCount = 60;
-  const speed = 1.65;
-  const bodyLen = Math.min(w * 0.62, 390);
-  const travelSpan = w + bodyLen + 80;
-  // Loop smoothly left-to-right across the CRT monitor, starting centered on frame 0
-  const headX = ((((t * 115 + w * 0.72) % travelSpan) + travelSpan) % travelSpan) - 40;
-  const cy = h * 0.52;
-  const amp = Math.min(h * 0.27, 62);
-  const waveFreq = 0.024;
-
-  // Faint target tracking line ahead of the snake
-  g.moveTo(0, cy).lineTo(w, cy).stroke({ width: 1, color: 0x3776ab, alpha: 0.22 });
-
-  const pts: Array<{ x: number; y: number; r: number; angle: number }> = [];
-  for (let i = 0; i < segCount; i++) {
-    const frac = i / (segCount - 1); // 0 = head, 1 = tail
-    const sx = headX - frac * bodyLen;
-    const sy = cy + Math.sin(sx * waveFreq - t * speed * 2.1) * amp;
-    const dyDx = Math.cos(sx * waveFreq - t * speed * 2.1) * amp * waveFreq;
-    const angle = Math.atan2(dyDx, 1);
-
-    // Taper smoothly toward neck & tail with full overlap along steep slopes
-    const r =
-      i === 0 ? 14 : i < 5 ? 11 + i * 0.65 : Math.max(3.6, (1 - Math.pow(frac, 1.5)) * 14.5);
-
-    pts.push({ x: sx, y: sy, r, angle });
+// Cached GPU gradients for the official Kotlin diagonal brand spectrum
+// Upper jaw transitions magenta -> fiery coral-orange; lower jaw transitions vivid purple -> magenta
+let kotlinUpperGrad: FillGradient | undefined;
+let kotlinLowerGrad: FillGradient | undefined;
+function getKotlinGradients(): { upper: FillGradient; lower: FillGradient } {
+  if (!kotlinUpperGrad) {
+    kotlinUpperGrad = new FillGradient({
+      type: "linear",
+      start: { x: 0, y: 1 },
+      end: { x: 1, y: 0 },
+      colorStops: [
+        { offset: 0, color: "#9C3CFF" },
+        { offset: 0.45, color: "#D426C8" },
+        { offset: 0.8, color: "#EE4D5B" },
+        { offset: 1, color: "#FF6B00" },
+      ],
+      textureSpace: "local",
+    });
   }
-
-  // Draw tail-to-head so front segments naturally overlap back segments
-  for (let i = segCount - 1; i >= 1; i--) {
-    const p = pts[i]!;
-    if (p.x < -30 || p.x > w + 30) continue;
-    // Python official dual-tone scheme: blue (#3776ab) + gold (#ffd43b) bands
-    const isGoldHalf = i >= Math.floor(segCount * 0.5);
-    const baseColor = isGoldHalf ? 0xffd43b : 0x3776ab;
-    const hiColor = isGoldHalf ? 0xfff099 : 0x5ca6e6;
-    const rimColor = isGoldHalf ? 0x9e7408 : 0x1a3d5c;
-
-    // Ground drop shadow
-    g.circle(p.x, p.y + 8, p.r * 0.85).fill({ color: 0x000000, alpha: 0.42 });
-
-    // Segment body
-    g.circle(p.x, p.y, p.r).fill({ color: baseColor, alpha: 0.98 });
-    g.circle(p.x, p.y, p.r).stroke({ width: 1.2, color: rimColor, alpha: 0.9 });
-
-    // Dorsal diamond scale pattern
-    if (i % 2 === 0 && p.r > 4.5) {
-      const dr = p.r * 0.48;
-      const ca = Math.cos(p.angle);
-      const sa = Math.sin(p.angle);
-      g.poly([
-        p.x + ca * dr,
-        p.y + sa * dr,
-        p.x - sa * (dr * 0.7),
-        p.y + ca * (dr * 0.7),
-        p.x - ca * dr,
-        p.y - sa * dr,
-        p.x + sa * (dr * 0.7),
-        p.y - ca * (dr * 0.7),
-      ]).fill({ color: hiColor, alpha: 0.55 });
-    }
+  if (!kotlinLowerGrad) {
+    kotlinLowerGrad = new FillGradient({
+      type: "linear",
+      start: { x: 0, y: 1 },
+      end: { x: 1, y: 0 },
+      colorStops: [
+        { offset: 0, color: "#7F52FF" },
+        { offset: 0.55, color: "#A732EE" },
+        { offset: 1, color: "#D922C9" },
+      ],
+      textureSpace: "local",
+    });
   }
-
-  // Sculpted Python head
-  const head = pts[0]!;
-  if (head.x > -40 && head.x < w + 40) {
-    const ca = Math.cos(head.angle);
-    const sa = Math.sin(head.angle);
-    const nx = -sa;
-    const ny = ca;
-
-    // Flickering crimson forked tongue
-    const tongueCycle = Math.sin(t * 9.5);
-    if (tongueCycle > -0.15) {
-      const ext = 14 + Math.max(0, tongueCycle) * 14;
-      const wag = Math.sin(t * 28) * 3.5;
-      const baseX = head.x + ca * 15;
-      const baseY = head.y + sa * 15;
-      const midX = head.x + ca * (15 + ext * 0.65) + nx * wag * 0.5;
-      const midY = head.y + sa * (15 + ext * 0.65) + ny * wag * 0.5;
-      const tip1X = head.x + ca * (15 + ext) + nx * (4.5 + wag);
-      const tip1Y = head.y + sa * (15 + ext) + ny * (4.5 + wag);
-      const tip2X = head.x + ca * (15 + ext) + nx * (-4.5 + wag);
-      const tip2Y = head.y + sa * (15 + ext) + ny * (-4.5 + wag);
-
-      g.moveTo(baseX, baseY)
-        .lineTo(midX, midY)
-        .lineTo(tip1X, tip1Y)
-        .moveTo(midX, midY)
-        .lineTo(tip2X, tip2Y)
-        .stroke({ width: 1.8, color: 0xff2a3c, alpha: 0.95 });
-    }
-
-    // Angular sculpted python snout
-    g.poly([
-      head.x + ca * 18,
-      head.y + sa * 18,
-      head.x + ca * 6 + nx * 13,
-      head.y + sa * 6 + ny * 13,
-      head.x - ca * 12 + nx * 11,
-      head.y - sa * 12 + ny * 11,
-      head.x - ca * 14,
-      head.y - sa * 14,
-      head.x - ca * 12 - nx * 11,
-      head.y - sa * 12 - ny * 11,
-      head.x + ca * 6 - nx * 13,
-      head.y + sa * 6 - ny * 13,
-    ])
-      .fill({ color: 0x3776ab, alpha: 1 })
-      .stroke({ width: 1.5, color: 0xffd43b, alpha: 0.85 });
-
-    // Glowing gold/green eyes
-    const eyeOffFwd = 4;
-    const eyeOffSide = 6.5;
-    for (const side of [-1, 1]) {
-      const ex = head.x + ca * eyeOffFwd + nx * eyeOffSide * side;
-      const ey = head.y + sa * eyeOffFwd + ny * eyeOffSide * side;
-      g.circle(ex, ey, 3.2).fill({ color: 0xffd43b, alpha: 1 });
-      g.circle(ex + ca * 1, ey + sa * 1, 1.4).fill({ color: 0x050507, alpha: 1 });
-    }
-  }
+  return { upper: kotlinUpperGrad, lower: kotlinLowerGrad };
 }
 
 /**
- * 2. KOTLIN — Faceted purple/magenta/orange Kotlin emblem hinged like mecha jaws,
- * chasing and munching terrified green Android Bugdroid bots into pixel crumbs.
+ * 1. PYTHON — Cartoony blue/gold Python snake moving genuinely HEAD-FIRST along
+ * a winding figure-eight curve (each segment traces the exact path the head just
+ * carved at uniform arc-length spacing), with big cartoon eyes, rosy cheeks,
+ * playful spots, and a flicking forked tongue.
  */
-function drawKotlinMunch({ g, w, h, t }: SceneFrameCtx): void {
-  const cy = h * 0.54;
-  const cycleLen = 3.2; // seconds per chomp cycle
-  const cycleT = (t % cycleLen) / cycleLen;
+function drawPythonSlither({ g, w, h, t }: SceneFrameCtx): void {
+  const cx = w * 0.5;
+  const cy = h * 0.52;
+  const rx = Math.min(w * 0.37, 250);
+  const ry = Math.min(h * 0.31, 74);
 
-  // Kotlin chomper sweeps right while Android droid tries to outrun it
-  const kotlinX = w * (0.16 + cycleT * 0.62);
-  const chompPhase = Math.abs(Math.sin(t * 7.8));
-  const jawOpen = 0.08 + chompPhase * 0.44; // radians
-  const size = Math.min(h * 0.29, 54);
+  // Smooth closed serpentine path in 2D space (figure-8 with subtle organic bend)
+  const curvePt = (s: number): { x: number; y: number; dx: number; dy: number } => {
+    const x = cx + Math.sin(s) * rx;
+    const y = cy + Math.sin(2 * s) * ry * 0.82 + Math.cos(s) * ry * 0.14;
+    const dx = Math.cos(s) * rx;
+    const dy = 2 * Math.cos(2 * s) * ry * 0.82 - Math.sin(s) * ry * 0.14;
+    return { x, y, dx, dy };
+  };
 
-  // Dashed target track
-  g.moveTo(w * 0.06, cy + size * 0.95)
-    .lineTo(w * 0.94, cy + size * 0.95)
-    .stroke({ width: 1, color: 0x7f52ff, alpha: 0.35 });
+  // Faint dotted trail hint showing the track
+  for (let i = 0; i < 40; i++) {
+    const p = curvePt((i / 40) * Math.PI * 2);
+    g.circle(p.x, p.y, 1.3).fill({ color: 0x3776ab, alpha: 0.22 });
+  }
 
-  // Android bugdroid ahead of Kotlin until bitten at cycleT >= 0.72
-  const bitten = cycleT >= 0.72;
-  const droidX = Math.min(w * 0.84, w * (0.48 + cycleT * 0.42));
-  const droidHop = Math.abs(Math.sin(t * 14)) * 7;
-  const droidY = cy + 6 - droidHop;
+  // Advance head forward along the curve (start right through a dynamic S-bend on frame 0!)
+  const headS = 2.05 + t * 0.85;
+  const segCount = 54;
+  const segSpacingPx = Math.min(w * 0.0115, 8.2);
 
-  if (!bitten) {
-    drawAndroidBot(g, droidX, droidY, 1.0, t);
-    // Panic sweat drops above the fleeing Android bot
-    const sweatY = droidY - 34 - Math.sin(t * 18) * 3;
-    g.circle(droidX + 18, sweatY, 2.5).fill({ color: 0x24e5ff, alpha: 0.85 });
-    g.circle(droidX + 23, sweatY + 5, 1.8).fill({ color: 0x24e5ff, alpha: 0.65 });
-  } else {
-    // Explosion of green Android pixel crumbs on chomp!
-    const burst = (cycleT - 0.72) / 0.28;
-    const biteX = kotlinX + size * 0.75;
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2 + 0.3;
-      const dist = 10 + burst * (52 + (i % 4) * 18);
-      const px = biteX + Math.cos(a) * dist;
-      const py = cy + Math.sin(a) * dist + burst * burst * 24;
-      const ps = Math.max(1.5, (1 - burst) * 6.5);
-      g.rect(px - ps * 0.5, py - ps * 0.5, ps, ps).fill({
-        color: i % 3 === 0 ? 0xffffff : 0x3ddc84,
-        alpha: 1 - burst,
+  // Walk backwards from headS by exact arc-length steps so the body follows the head's trail!
+  const pts: Array<{ x: number; y: number; r: number; angle: number }> = [];
+  let s = headS;
+  for (let i = 0; i < segCount; i++) {
+    const c = curvePt(s);
+    const speed = Math.max(12, Math.hypot(c.dx, c.dy));
+    const angle = Math.atan2(c.dy, c.dx);
+    const frac = i / (segCount - 1);
+
+    // Chubby cartoony body taper (thick plump torso -> cute tapered tail)
+    const r =
+      i === 0 ? 16 : i < 4 ? 12.2 + i * 0.7 : Math.max(3.6, (1 - Math.pow(frac, 1.55)) * 15.2);
+
+    pts.push({ x: c.x, y: c.y, r, angle });
+    s -= segSpacingPx / speed;
+  }
+
+  // Subtle drop shadow under the cartoon snake
+  for (let i = segCount - 1; i >= 0; i -= 2) {
+    const p = pts[i]!;
+    g.circle(p.x, p.y + 9, p.r * 0.88).fill({ color: 0x000000, alpha: 0.28 });
+  }
+
+  // Bold cartoon dark outline pass (tail to head)
+  for (let i = segCount - 1; i >= 1; i--) {
+    const p = pts[i]!;
+    g.circle(p.x, p.y, p.r + 2.4).fill({ color: 0x09111f, alpha: 1 });
+  }
+
+  // Vibrant cartoony Python body fill pass (Python blue front half + Python gold back half)
+  for (let i = segCount - 1; i >= 1; i--) {
+    const p = pts[i]!;
+    const isGold = i >= Math.floor(segCount * 0.48);
+    const mainColor = isGold ? 0xffd43b : 0x3776ab;
+    const bellyColor = isGold ? 0xfff3a6 : 0x62a8e5;
+    const spotColor = isGold ? 0xd99b08 : 0x22517a;
+
+    g.circle(p.x, p.y, p.r).fill({ color: mainColor, alpha: 1 });
+
+    // Soft cartoon specular highlight along upper curve
+    const nx = -Math.sin(p.angle);
+    const ny = Math.cos(p.angle);
+    g.circle(p.x - nx * (p.r * 0.28), p.y - ny * (p.r * 0.28), p.r * 0.45).fill({
+      color: bellyColor,
+      alpha: 0.42,
+    });
+
+    // Cute cartoony dorsal oval spots every few segments
+    if (i % 5 === 2 && p.r > 6) {
+      g.circle(p.x + nx * (p.r * 0.2), p.y + ny * (p.r * 0.2), p.r * 0.34).fill({
+        color: spotColor,
+        alpha: 0.6,
       });
     }
   }
 
-  // Draw the hinged Kotlin emblem (pivot at left-center spine)
+  // Chubby cartoony Python head oriented along exact travel direction
+  const head = pts[0]!;
+  const ca = Math.cos(head.angle);
+  const sa = Math.sin(head.angle);
+  const nx = -sa;
+  const ny = ca;
+
+  // Flicking forked cartoon tongue
+  const tonguePulse = Math.sin(t * 8.5);
+  if (tonguePulse > -0.1) {
+    const ext = 10 + Math.max(0, tonguePulse) * 14;
+    const wag = Math.sin(t * 24) * 3.5;
+    const bx = head.x + ca * 17;
+    const by = head.y + sa * 17;
+    const mx = head.x + ca * (17 + ext * 0.6) + nx * wag * 0.5;
+    const my = head.y + sa * (17 + ext * 0.6) + ny * wag * 0.5;
+    const t1x = head.x + ca * (17 + ext) + nx * (5 + wag);
+    const t1y = head.y + sa * (17 + ext) + ny * (5 + wag);
+    const t2x = head.x + ca * (17 + ext) + nx * (-5 + wag);
+    const t2y = head.y + sa * (17 + ext) + ny * (-5 + wag);
+
+    g.moveTo(bx, by)
+      .lineTo(mx, my)
+      .lineTo(t1x, t1y)
+      .moveTo(mx, my)
+      .lineTo(t2x, t2y)
+      .stroke({ width: 2.2, color: 0xff3b52, cap: "round", join: "round" });
+  }
+
+  // Rounded bulbous cartoon head + snout (drawn as 2 overlapping circles with bold outline)
+  const snoutX = head.x + ca * 9;
+  const snoutY = head.y + sa * 9;
+  g.circle(head.x, head.y, 18.2).fill({ color: 0x09111f, alpha: 1 });
+  g.circle(snoutX, snoutY, 13.8).fill({ color: 0x09111f, alpha: 1 });
+
+  g.circle(head.x, head.y, 15.8).fill({ color: 0x3776ab, alpha: 1 });
+  g.circle(snoutX, snoutY, 11.4).fill({ color: 0x3776ab, alpha: 1 });
+
+  // Soft gold cartoon chin highlight + cheeky rosy cheeks
+  g.circle(snoutX + ca * 2, snoutY + sa * 2, 6.2).fill({ color: 0x5ca6e6, alpha: 0.45 });
+  for (const side of [-1, 1]) {
+    g.circle(head.x + ca * 6 + nx * 11 * side, head.y + sa * 6 + ny * 11 * side, 3.4).fill({
+      color: 0xff7fa2,
+      alpha: 0.65,
+    });
+  }
+
+  // Tiny cute nostrils on snout tip
+  for (const side of [-1, 1]) {
+    g.circle(snoutX + ca * 6 + nx * 3.6 * side, snoutY + sa * 6 + ny * 3.6 * side, 1.3).fill({
+      color: 0x0b1626,
+      alpha: 0.9,
+    });
+  }
+
+  // Big expressive cartoon googly eyes looking forward along the path!
+  for (const side of [-1, 1]) {
+    const ex = head.x + ca * 3 + nx * 8.2 * side;
+    const ey = head.y + sa * 3 + ny * 8.2 * side;
+    g.circle(ex, ey, 6.2)
+      .fill({ color: 0xffffff, alpha: 1 })
+      .stroke({ width: 1.8, color: 0x09111f, alpha: 1 });
+    // Dark pupil looking slightly forward
+    const px = ex + ca * 2.1;
+    const py = ey + sa * 2.1;
+    g.circle(px, py, 3.1).fill({ color: 0x09111f, alpha: 1 });
+    // Bright cartoon catchlight sparkle
+    g.circle(px - 1.1, py - 1.2, 1.25).fill({ color: 0xffffff, alpha: 1 });
+  }
+}
+
+/**
+ * 2. KOTLIN — Gradient-accurate Kotlin emblem (NO eye!) whose upper & lower
+ * halves hinge open and chomp directly onto a fleeing green Android Bugdroid
+ * with exact jaw-to-droid collision before bursting it into pixel crumbs.
+ */
+function drawKotlinMunch({ g, w, h, t }: SceneFrameCtx): void {
+  const cy = h * 0.54;
+  const cycleLen = 3.2;
+  const cycleT = (t % cycleLen) / cycleLen;
+  const size = Math.min(h * 0.28, 52);
+
+  // Subtle tracking line
+  g.moveTo(w * 0.06, cy + size + 10)
+    .lineTo(w * 0.94, cy + size + 10)
+    .stroke({ width: 1, color: 0x7f52ff, alpha: 0.3 });
+
+  // Exact collision choreography:
+  // 0.00 -> 0.58: Kotlin chases Android; Kotlin moves faster so its open mouth overtakes droidX at 0.58!
+  // 0.58 -> 0.68: Jaws SNAP SHUT directly over droidX (real contact!)
+  // 0.68 -> 1.00: Green pixel crumbs explode from the closed jaw seam while Kotlin glides slightly forward
+  const chaseT = Math.min(1, cycleT / 0.58);
+  const kotlinX =
+    cycleT < 0.68
+      ? w * 0.18 + Math.min(1, cycleT / 0.62) * (w * 0.38)
+      : w * 0.56 + ((cycleT - 0.68) / 0.32) * (w * 0.06);
+
+  // Kotlin's mouth center (where upper & lower jaws meet when biting) is at kotlinX + size * 0.55
+  const impactMouthX = w * 0.56 + size * 0.55;
+  // Android starts ahead and gets caught right at impactMouthX at cycleT = 0.58!
+  const droidStartX = Math.min(w * 0.84, impactMouthX - w * 0.13);
+  const droidX = droidStartX + chaseT * (impactMouthX - droidStartX);
+  const droidHop = Math.abs(Math.sin(t * 14)) * 6;
+  const droidY = cy + 4 - droidHop;
+
+  // Compute exact jaw opening angle:
+  // - Rhythmic eager chomps during chase, opening WIDE right before contact (0.48..0.58)
+  // - Snapping SHUT cleanly over 0.58..0.66 right onto the Android bot!
+  let jawOpen: number;
+  if (cycleT < 0.46) {
+    jawOpen = 0.1 + Math.abs(Math.sin(t * 7.2)) * 0.32;
+  } else if (cycleT < 0.58) {
+    const prep = (cycleT - 0.46) / 0.12;
+    jawOpen = 0.25 + prep * 0.3; // Opens wide to engulf the droid
+  } else if (cycleT < 0.66) {
+    const snap = (cycleT - 0.58) / 0.08;
+    jawOpen = Math.max(0.02, 0.55 * (1 - snap * snap)); // Fast snap shut!
+  } else {
+    // Satisfied chewing wiggle after eating
+    jawOpen = 0.03 + Math.abs(Math.sin((cycleT - 0.66) * 26)) * 0.08;
+  }
+
+  const consumed = cycleT >= 0.64;
+
+  // Draw fleeing Android Bugdroid right inside the open mouth until jaws snap shut at 0.64!
+  if (!consumed) {
+    // Slight squash during the 0.58..0.64 crunch frames
+    const crunch = cycleT > 0.58 ? (cycleT - 0.58) / 0.06 : 0;
+    const scale = 1 - crunch * 0.38;
+    drawAndroidBot(g, droidX, droidY, scale, t);
+
+    // Panic sweat drops while fleeing
+    if (crunch === 0) {
+      const sweatY = droidY - 32 - Math.sin(t * 18) * 3;
+      g.circle(droidX + 18, sweatY, 2.3).fill({ color: 0x24e5ff, alpha: 0.85 });
+      g.circle(droidX + 23, sweatY + 5, 1.6).fill({ color: 0x24e5ff, alpha: 0.65 });
+    }
+  } else {
+    // Green Android pixel crumbs & sparks bursting directly out of the closed jaw contact point!
+    const burst = (cycleT - 0.64) / 0.36;
+    const biteX = kotlinX + size * 0.62;
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + 0.25;
+      const dist = 6 + burst * (58 + (i % 4) * 16);
+      const px = biteX + Math.cos(a) * dist;
+      const py = cy + Math.sin(a) * dist + burst * burst * 28;
+      const ps = Math.max(1.5, (1 - burst) * 6.5);
+      g.rect(px - ps * 0.5, py - ps * 0.5, ps, ps).fill({
+        color: i % 4 === 0 ? 0xffffff : 0x3ddc84,
+        alpha: Math.max(0, 1 - burst * 1.05),
+      });
+    }
+  }
+
+  // Draw authentic gradient Kotlin emblem (pivoted cleanly at left-center hinge, ZERO eye!)
   const pivotX = kotlinX - size * 0.45;
   const pivotY = cy;
+  const { upper: upperGrad, lower: lowerGrad } = getKotlinGradients();
 
   const rotPt = (lx: number, ly: number, ang: number): [number, number] => {
     const c = Math.cos(ang);
@@ -196,38 +296,26 @@ function drawKotlinMunch({ g, w, h, t }: SceneFrameCtx): void {
     return [pivotX + lx * c - ly * s, pivotY + lx * s + ly * c];
   };
 
-  // Upper jaw (orange-to-magenta Kotlin top wedge)
+  // Authentic Kotlin shape split cleanly along its diagonal mouth crease into upper & lower hinged halves:
+  // Closed Kotlin square spans x=[0, 2*size], y=[-size, +size] with right V-notch at (size, 0).
   const uAng = -jawOpen;
-  const [u0x, u0y] = rotPt(0, -size, uAng);
-  const [u1x, u1y] = rotPt(size * 1.65, -size, uAng);
-  const [u2x, u2y] = rotPt(0, 2, uAng);
-  const [uMidX, uMidY] = rotPt(size * 0.82, -size, uAng);
+  const [uTLx, uTLy] = rotPt(0, -size, uAng);
+  const [uTRx, uTRy] = rotPt(size * 1.9, -size, uAng);
+  const [uMidX, uMidY] = rotPt(size * 0.95, 0, uAng);
+  const [uLeftX, uLeftY] = rotPt(0, 0, uAng);
 
-  // Purple top-left facet
-  g.poly([u0x, u0y, uMidX, uMidY, u2x, u2y]).fill({ color: 0x7f52ff, alpha: 0.98 });
-  // Vivid magenta/orange upper blade facet
-  g.poly([uMidX, uMidY, u1x, u1y, u2x, u2y]).fill({ color: 0xff6a00, alpha: 0.96 });
-  g.poly([u0x, u0y, u1x, u1y, u2x, u2y]).stroke({ width: 1.5, color: 0xffbe2e, alpha: 0.85 });
+  g.poly([uTLx, uTLy, uTRx, uTRy, uMidX, uMidY, uLeftX, uLeftY]).fill(upperGrad);
 
-  // Glowing predatory cyber-eye on upper Kotlin jaw
-  const [eyeX, eyeY] = rotPt(size * 0.42, -size * 0.58, uAng);
-  g.circle(eyeX, eyeY, 4.2).fill({ color: 0x050507, alpha: 1 });
-  g.circle(eyeX + 1, eyeY, 2.1).fill({ color: 0x39ff14, alpha: 1 });
+  const lAng = jawOpen * 0.92;
+  const [lLeftX, lLeftY] = rotPt(0, 0, lAng);
+  const [lMidX, lMidY] = rotPt(size * 0.95, 0, lAng);
+  const [lBRx, lBRy] = rotPt(size * 1.9, size, lAng);
+  const [lBLx, lBLy] = rotPt(0, size, lAng);
 
-  // Lower jaw (deep violet/magenta Kotlin bottom wedge)
-  const lAng = jawOpen * 0.85;
-  const [l0x, l0y] = rotPt(0, -2, lAng);
-  const [l1x, l1y] = rotPt(size * 1.65, size, lAng);
-  const [l2x, l2y] = rotPt(0, size, lAng);
-  g.poly([l0x, l0y, l1x, l1y, l2x, l2y])
-    .fill({ color: 0xc711e1, alpha: 0.96 })
-    .stroke({ width: 1.5, color: 0x7f52ff, alpha: 0.95 });
-
-  // Inner hinge glowing core
-  g.circle(pivotX + 4, pivotY, 4.5).fill({ color: 0xffbe2e, alpha: 0.9 });
+  g.poly([lLeftX, lLeftY, lMidX, lMidY, lBRx, lBRy, lBLx, lBLy]).fill(lowerGrad);
 }
 
-function drawAndroidBot(g: Graphics, x: number, y: number, s: number, t: number): void {
+export function drawAndroidBot(g: Graphics, x: number, y: number, s: number, t: number): void {
   const green = 0x3ddc84;
   // Antennae
   g.moveTo(x - 7 * s, y - 16 * s)
@@ -240,9 +328,9 @@ function drawAndroidBot(g: Graphics, x: number, y: number, s: number, t: number)
   g.roundRect(x - 15 * s, y - 18 * s, 30 * s, 16 * s, 12 * s).fill({ color: green, alpha: 1 });
   g.rect(x - 15 * s, y - 8 * s, 30 * s, 6 * s).fill({ color: green, alpha: 1 });
 
-  // Wide panicked eyes looking back at Kotlin
-  g.circle(x - 6 * s, y - 9 * s, 2.7 * s).fill({ color: 0x050507, alpha: 1 });
-  g.circle(x + 6 * s, y - 9 * s, 2.7 * s).fill({ color: 0x050507, alpha: 1 });
+  // Eyes
+  g.circle(x - 6 * s, y - 9 * s, 2.6 * s).fill({ color: 0x050507, alpha: 1 });
+  g.circle(x + 6 * s, y - 9 * s, 2.6 * s).fill({ color: 0x050507, alpha: 1 });
 
   // Body
   g.roundRect(x - 15 * s, y, 30 * s, 24 * s, 4 * s).fill({ color: green, alpha: 1 });
@@ -300,9 +388,7 @@ function drawCppFactory({ g, w, h, t }: SceneFrameCtx): void {
       const pr = 7 + life * 24;
       const alpha = Math.sin(life * Math.PI) * 0.42;
 
-      // Dark billowing soot outer cloud
       g.circle(px, py, pr).fill({ color: 0x3b3648, alpha });
-      // Warm furnace under-lit core near stack mouth
       if (life < 0.35) {
         g.circle(px - 2, py + 3, pr * 0.55).fill({
           color: 0xff6a00,
@@ -333,7 +419,6 @@ function drawCppFactory({ g, w, h, t }: SceneFrameCtx): void {
       .fill({ color: 0x1c1a26, alpha: 1 })
       .stroke({ width: 1.4, color: 0x524c66, alpha: 0.95 });
 
-    // Amber-black warning band near top of stack
     g.rect(st.x, st.topY + 8, st.w, 6).fill({ color: 0xff6a00, alpha: 0.9 });
     g.rect(st.x - 2, st.topY - 3, st.w + 4, 4).fill({ color: 0x3a354a, alpha: 1 });
   }
@@ -402,17 +487,14 @@ function drawRustSupercar({ g, w, h, t }: SceneFrameCtx): void {
   const horizonY = h * 0.44;
   const roadY = h * 0.78;
 
-  // 80s synthwave perspective highway grid scrolling beneath the car
   g.moveTo(0, horizonY).lineTo(w, horizonY).stroke({ width: 1.4, color: 0xb7410e, alpha: 0.7 });
 
-  // Radiating perspective lane rails
   const vpX = w * 0.78;
   for (let i = -5; i <= 5; i++) {
     const bx = vpX + i * (w * 0.18);
     g.moveTo(vpX, horizonY).lineTo(bx, h).stroke({ width: 1, color: 0xb7410e, alpha: 0.28 });
   }
 
-  // Scrolling horizontal speed-road dashes
   for (let i = 0; i < 7; i++) {
     const frac = (((t * 1.4 + i / 7) % 1) + 1) % 1;
     const ly = horizonY + Math.pow(frac, 1.9) * (h - horizonY);
@@ -421,7 +503,6 @@ function drawRustSupercar({ g, w, h, t }: SceneFrameCtx): void {
       .stroke({ width: 1 + frac * 1.2, color: 0xff6a00, alpha: 0.16 + frac * 0.25 });
   }
 
-  // High-speed streaking wind lines
   for (let i = 0; i < 6; i++) {
     const sFrac = (((t * 2.8 + i * 0.19) % 1) + 1) % 1;
     const sx = w * (1 - sFrac);
@@ -435,21 +516,17 @@ function drawRustSupercar({ g, w, h, t }: SceneFrameCtx): void {
       });
   }
 
-  // Supercar chassis (centered with slight high-RPM engine suspension vibration)
   const bob = Math.sin(t * 36) * 1.1;
   const cx = w * 0.48 + Math.sin(t * 2.1) * 14;
   const cy = roadY - 22 + bob;
 
-  // Ground shadow under car
   g.ellipse(cx, roadY + 4, 114, 10).fill({ color: 0x000000, alpha: 0.65 });
 
-  // Headlight beam cone slicing forward
   g.poly([cx + 102, cy + 2, cx + 255, cy - 16, cx + 255, cy + 28, cx + 102, cy + 12]).fill({
     color: 0xffbe2e,
     alpha: 0.14,
   });
 
-  // Twin afterburner exhaust flames shooting left from rear diffuser
   const flameLen = 28 + Math.sin(t * 48) * 12 + Math.cos(t * 71) * 8;
   g.poly([cx - 102, cy + 5, cx - 102 - flameLen, cy + 10, cx - 102, cy + 16]).fill({
     color: 0xff5a00,
@@ -460,70 +537,59 @@ function drawRustSupercar({ g, w, h, t }: SceneFrameCtx): void {
     alpha: 0.95,
   });
 
-  // Rear carbon/rust Countach-style wing
   g.poly([cx - 108, cy - 24, cx - 86, cy - 24, cx - 82, cy - 18, cx - 106, cy - 18])
     .fill({ color: 0x8a2c07, alpha: 1 })
     .stroke({ width: 1.2, color: 0xe86a2c, alpha: 0.9 });
   g.rect(cx - 96, cy - 18, 6, 12).fill({ color: 0x5c1d05, alpha: 1 });
 
-  // Main wedge rust-brown supercar silhouette (#b7410e rust metallic)
   g.poly([
     cx - 102,
-    cy + 15, // rear lower bumper
+    cy + 15,
     cx - 104,
-    cy - 6, // rear deck
+    cy - 6,
     cx - 64,
-    cy - 14, // engine louvers
+    cy - 14,
     cx - 26,
-    cy - 36, // roof peak
+    cy - 36,
     cx + 16,
-    cy - 34, // windshield top
+    cy - 34,
     cx + 68,
-    cy - 10, // sloped nose
+    cy - 10,
     cx + 108,
-    cy + 2, // front splitter tip
+    cy + 2,
     cx + 104,
-    cy + 16, // front chin
+    cy + 16,
   ])
     .fill({ color: 0xb7410e, alpha: 1 })
     .stroke({ width: 1.6, color: 0xf0854a, alpha: 0.95 });
 
-  // Lower oxidized darker rust-iron aero skirt
   g.poly([cx - 100, cy + 6, cx + 104, cy + 8, cx + 104, cy + 16, cx - 100, cy + 16]).fill({
     color: 0x6e2306,
     alpha: 0.96,
   });
 
-  // Specular metallic ridge accent along door & fender
   g.moveTo(cx - 94, cy - 3)
     .lineTo(cx - 24, cy - 12)
     .lineTo(cx + 98, cy + 4)
     .stroke({ width: 1.8, color: 0xffaa6e, alpha: 0.72 });
 
-  // Dark tinted cockpit canopy & side vent
   g.poly([cx - 22, cy - 31, cx + 14, cy - 30, cx + 50, cy - 12, cx - 28, cy - 12])
     .fill({ color: 0x111524, alpha: 0.96 })
     .stroke({ width: 1.1, color: 0x24e5ff, alpha: 0.5 });
 
-  // Rear brake LED & front pop-up amber headlight
   g.rect(cx - 104, cy - 4, 6, 6).fill({ color: 0xff1e27, alpha: 1 });
   g.rect(cx + 96, cy + 1, 9, 5).fill({ color: 0xfff2a6, alpha: 1 });
 
-  // Spinning spoked wheels (rear + front)
   for (const wx of [cx - 64, cx + 66]) {
     const wy = cy + 16;
     const wr = 18;
-    // Wheel well cutout
     g.circle(wx, wy, wr + 3).fill({ color: 0x050507, alpha: 1 });
-    // Tire
     g.circle(wx, wy, wr)
       .fill({ color: 0x17151f, alpha: 1 })
       .stroke({ width: 2, color: 0x3b354a, alpha: 0.9 });
-    // Metallic rim
     g.circle(wx, wy, wr * 0.62)
       .fill({ color: 0x262133, alpha: 1 })
       .stroke({ width: 1.5, color: 0xd47644, alpha: 0.95 });
-    // Rotating spokes
     for (let s = 0; s < 5; s++) {
       const a = t * 18 + (s / 5) * Math.PI * 2;
       g.moveTo(wx, wy)
@@ -535,124 +601,107 @@ function drawRustSupercar({ g, w, h, t }: SceneFrameCtx): void {
 }
 
 /**
- * 5. NIM — Ornate floating royal golden Nim crown levitating above a rotating
- * hexagonal halo pedestal with radiant rays and orbiting jewel glints.
+ * 5. NIM — Minimal official 2-piece curved golden Nim crown logo
+ * (5-spike gold upper crescent + pale-yellow single-peak lower bowl, zero jewels)
+ * levitating smoothly with radiant rays, pedestal halo, and orbiting star glints.
  */
 function drawNimCrown({ g, w, h, t }: SceneFrameCtx): void {
   const cx = w * 0.5;
-  const cy = h * 0.52 + Math.sin(t * 2.6) * 8;
-  const s = Math.min(h * 0.34, 64);
+  const cy = h * 0.5 + Math.sin(t * 2.5) * 7;
+  const s = Math.min(h * 0.34, 62);
 
-  // Radiant golden light rays fanning behind the crown
+  // Subtle radiant light rays behind crown
   for (let i = 0; i < 12; i++) {
-    const a = t * 0.35 + (i / 12) * Math.PI * 2;
-    const r0 = s * 0.45;
-    const r1 = s * (1.45 + (i % 2) * 0.35);
+    const a = t * 0.32 + (i / 12) * Math.PI * 2;
+    const r0 = s * 0.5;
+    const r1 = s * (1.42 + (i % 2) * 0.3);
     g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0)
       .lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1)
-      .stroke({ width: 1.4, color: 0xffe953, alpha: 0.16 });
+      .stroke({ width: 1.3, color: 0xffe953, alpha: 0.14 });
   }
 
-  // Perspective rotating royal halo ring beneath the crown
-  const ringY = h * 0.78;
-  g.ellipse(cx, ringY, s * 1.25, s * 0.24).stroke({ width: 1.5, color: 0xffe953, alpha: 0.45 });
-  g.ellipse(cx, ringY, s * 0.85, s * 0.16).stroke({ width: 1, color: 0xff6a00, alpha: 0.55 });
+  // Minimal rotating golden pedestal halo beneath
+  const ringY = h * 0.8;
+  g.ellipse(cx, ringY, s * 1.18, s * 0.21).stroke({ width: 1.4, color: 0xf3d400, alpha: 0.42 });
+  g.ellipse(cx, ringY, s * 0.78, s * 0.14).stroke({ width: 1, color: 0xff6a00, alpha: 0.45 });
 
-  // Crown silhouette (iconic Nim 5-spire crown with shaded metallic facets)
-  const wTop = s * 1.25;
-  const wBot = s * 0.92;
-  const bandY = cy + s * 0.36;
-  const baseY = cy + s * 0.58;
-
-  // Back dark-gold crown spires for depth
-  g.poly([
-    cx - wBot * 0.65,
-    bandY,
-    cx - wTop * 0.52,
-    cy - s * 0.42,
-    cx - wBot * 0.15,
-    bandY,
-    cx + wBot * 0.15,
-    bandY,
-    cx + wTop * 0.52,
-    cy - s * 0.42,
-    cx + wBot * 0.65,
-    bandY,
-  ]).fill({ color: 0x9e6a0c, alpha: 0.95 });
-
-  // Main front golden Nim crown polygon
-  g.poly([
-    cx - wBot,
-    bandY,
-    cx - wTop,
-    cy - s * 0.38,
-    cx - wBot * 0.46,
-    cy + s * 0.04,
+  // Official minimal Nim Crown — Part 1: Upper curved 5-point gold crescent (#f3d400)
+  // Smooth concave elliptical inner curve sampled cleanly so it matches the exact Nim mark
+  const upperPts: number[] = [
+    cx - s * 1.12,
+    cy - s * 0.3, // far-left swept tip
+    cx - s * 0.84,
+    cy - s * 0.28,
+    cx - s * 0.64,
+    cy - s * 0.62, // mid-left spike
+    cx - s * 0.4,
+    cy - s * 0.48,
+    cx - s * 0.14,
+    cy - s * 0.52,
     cx,
-    cy - s * 0.68,
-    cx + wBot * 0.46,
-    cy + s * 0.04,
-    cx + wTop,
-    cy - s * 0.38,
-    cx + wBot,
-    bandY,
-  ])
-    .fill({ color: 0xffe953, alpha: 0.98 })
-    .stroke({ width: 2, color: 0xfff8c4, alpha: 0.9 });
-
-  // Shaded right-side bevel facet
-  g.poly([
-    cx,
-    cy - s * 0.68,
-    cx + wBot * 0.46,
-    cy + s * 0.04,
-    cx + wTop,
-    cy - s * 0.38,
-    cx + wBot,
-    bandY,
-    cx,
-    bandY,
-  ]).fill({ color: 0xd99b16, alpha: 0.52 });
-
-  // Ornate crown base band
-  g.roundRect(cx - wBot, bandY - 2, wBot * 2, baseY - bandY + 2, 3)
-    .fill({ color: 0xe6a817, alpha: 1 })
-    .stroke({ width: 1.5, color: 0xfff4a8, alpha: 0.9 });
-
-  // Crown spire tip orbs
-  const tips: Array<[number, number]> = [
-    [cx - wTop, cy - s * 0.42],
-    [cx, cy - s * 0.72],
-    [cx + wTop, cy - s * 0.42],
+    cy - s * 0.72, // top-center spike
+    cx + s * 0.14,
+    cy - s * 0.52,
+    cx + s * 0.4,
+    cy - s * 0.48,
+    cx + s * 0.64,
+    cy - s * 0.62, // mid-right spike
+    cx + s * 0.84,
+    cy - s * 0.28,
+    cx + s * 1.12,
+    cy - s * 0.3, // far-right swept tip
+    cx + s * 0.86,
+    cy + s * 0.2,
   ];
-  for (const [tx, ty] of tips) {
-    g.circle(tx, ty, 5).fill({ color: 0xfff8c4, alpha: 1 });
+  // Smooth upper arch of the inner hollow cutout (right to left)
+  const archSteps = 14;
+  for (let i = 0; i <= archSteps; i++) {
+    const u = i / archSteps;
+    const ang = u * Math.PI; // 0 (right) -> PI (left)
+    upperPts.push(cx + Math.cos(ang) * (s * 0.76), cy + s * 0.18 - Math.sin(ang) * (s * 0.34));
   }
+  upperPts.push(cx - s * 0.86, cy + s * 0.2);
 
-  // Embedded jewels along the band
-  const gems: Array<{ x: number; color: number }> = [
-    { x: cx - wBot * 0.52, color: 0x39ff14 },
-    { x: cx, color: 0xff1e27 },
-    { x: cx + wBot * 0.52, color: 0x7834ff },
+  g.poly(upperPts).fill({ color: 0xf3d400, alpha: 1 });
+
+  // Official minimal Nim Crown — Part 2: Lower pale-yellow bowl with single center peak (#fff066)
+  const lowerPts: number[] = [
+    cx - s * 1.0,
+    cy + s * 0.04, // left horn tip
+    cx - s * 0.66,
+    cy + s * 0.34,
+    cx - s * 0.36,
+    cy + s * 0.4,
+    cx,
+    cy + s * 0.14, // iconic single front center peak
+    cx + s * 0.36,
+    cy + s * 0.4,
+    cx + s * 0.66,
+    cy + s * 0.34,
+    cx + s * 1.0,
+    cy + s * 0.04, // right horn tip
   ];
-  for (const gem of gems) {
-    const gy = (bandY + baseY) * 0.5;
-    g.poly([gem.x, gy - 5, gem.x + 5, gy, gem.x, gy + 5, gem.x - 5, gy])
-      .fill({ color: gem.color, alpha: 1 })
-      .stroke({ width: 1, color: 0xffffff, alpha: 0.8 });
+  // Smooth semicircular bottom bowl (right to left)
+  const bowlSteps = 18;
+  for (let i = 0; i <= bowlSteps; i++) {
+    const u = i / bowlSteps;
+    const ang = u * Math.PI; // 0 (right) -> PI (left)
+    lowerPts.push(cx + Math.cos(ang) * (s * 0.86), cy + s * 0.22 + Math.sin(ang) * (s * 0.62));
   }
 
-  // Orbiting 4-point star sparkles
+  g.poly(lowerPts).fill({ color: 0xfff066, alpha: 1 });
+
+  // Minimal orbiting 4-point star sparkles
   for (let i = 0; i < 6; i++) {
-    const a = t * 1.4 + (i / 6) * Math.PI * 2;
+    const a = t * 1.35 + (i / 6) * Math.PI * 2;
     const sx = cx + Math.cos(a) * (s * 1.48);
-    const sy = cy + Math.sin(a) * (s * 0.65);
-    const sp = 3 + (0.5 + 0.5 * Math.sin(t * 7 + i * 1.7)) * 5;
+    const sy = cy + Math.sin(a) * (s * 0.64);
+    const sp = 2.8 + (0.5 + 0.5 * Math.sin(t * 7 + i * 1.7)) * 4.5;
     g.moveTo(sx - sp, sy)
       .lineTo(sx + sp, sy)
       .moveTo(sx, sy - sp)
       .lineTo(sx, sy + sp)
-      .stroke({ width: 1.5, color: 0xfff8c4, alpha: 0.9 });
+      .stroke({ width: 1.4, color: 0xfff8c4, alpha: 0.88 });
   }
 }
 
@@ -671,13 +720,11 @@ function drawJsTsGlyph({ g, w, h, t }: SceneFrameCtx): void {
   const jsY = cy + Math.sin(t * 2.3) * 5;
   const tsY = cy - Math.sin(t * 2.3) * 5;
 
-  // Connecting typed data bus between JS -> TS
   for (let i = -1; i <= 1; i++) {
     const by = cy + i * 14;
     g.moveTo(jsX + box * 0.5, by)
       .lineTo(tsX - box * 0.5, by)
       .stroke({ width: 1.4, color: 0x3178c6, alpha: 0.55 });
-    // Data packet sliding from JS into TS
     const pFrac = (((t * 1.1 + (i + 1) * 0.33) % 1) + 1) % 1;
     const px = jsX + box * 0.5 + pFrac * (tsX - jsX - box);
     g.rect(px - 4, by - 2.5, 8, 5).fill({
@@ -686,20 +733,16 @@ function drawJsTsGlyph({ g, w, h, t }: SceneFrameCtx): void {
     });
   }
 
-  // JS Square Badge (#f7df1e)
   g.rect(jsX - box * 0.5, jsY - box * 0.5, box, box)
     .fill({ color: 0xf7df1e, alpha: 0.96 })
     .stroke({ width: 2, color: 0xfff499, alpha: 0.9 });
 
-  // Crisp vector "J" and "S" strokes inside JS badge
   const u = box * 0.1;
-  // J
   g.moveTo(jsX - u * 0.6, jsY - u * 0.4)
     .lineTo(jsX - u * 0.6, jsY + u * 2.6)
     .lineTo(jsX - u * 2.1, jsY + u * 3.1)
     .lineTo(jsX - u * 3.1, jsY + u * 2.2)
     .stroke({ width: u * 0.95, color: 0x0b0a0e, cap: "square", join: "miter" });
-  // S
   g.moveTo(jsX + u * 3.4, jsY + u * 0.1)
     .lineTo(jsX + u * 1.3, jsY - u * 0.3)
     .lineTo(jsX + u * 0.9, jsY + u * 0.9)
@@ -708,19 +751,15 @@ function drawJsTsGlyph({ g, w, h, t }: SceneFrameCtx): void {
     .lineTo(jsX + u * 1.0, jsY + u * 3.0)
     .stroke({ width: u * 0.95, color: 0x0b0a0e, cap: "square", join: "miter" });
 
-  // TS Square Badge (#3178c6)
   g.rect(tsX - box * 0.5, tsY - box * 0.5, box, box)
     .fill({ color: 0x3178c6, alpha: 0.96 })
     .stroke({ width: 2, color: 0x7bc2ff, alpha: 0.95 });
 
-  // Crisp vector "T" and "S" strokes inside TS badge
-  // T
-  g.moveTo(tsX - u * 3.4, jsY - jsY + tsY - u * 0.2)
+  g.moveTo(tsX - u * 3.4, tsY - u * 0.2)
     .lineTo(tsX - u * 0.2, tsY - u * 0.2)
     .moveTo(tsX - u * 1.8, tsY - u * 0.2)
     .lineTo(tsX - u * 1.8, tsY + u * 3.1)
     .stroke({ width: u * 0.95, color: 0xffffff, cap: "square" });
-  // S
   g.moveTo(tsX + u * 3.4, tsY + u * 0.1)
     .lineTo(tsX + u * 1.3, tsY - u * 0.3)
     .lineTo(tsX + u * 0.9, tsY + u * 0.9)
@@ -729,13 +768,11 @@ function drawJsTsGlyph({ g, w, h, t }: SceneFrameCtx): void {
     .lineTo(tsX + u * 1.0, tsY + u * 3.0)
     .stroke({ width: u * 0.95, color: 0xffffff, cap: "square", join: "miter" });
 
-  // Sweeping neon-green Type-Check Scanner Laser across the TS plate
   const scanY = tsY - box * 0.5 + (Math.sin(t * 2.8) + 1) * 0.5 * box;
   g.moveTo(tsX - box * 0.58, scanY)
     .lineTo(tsX + box * 0.58, scanY)
     .stroke({ width: 2.2, color: 0x39ff14, alpha: 0.95 });
 
-  // Flanking <T> generic chevrons outside the badges
   const brkOff = box * 0.72 + Math.sin(t * 3.5) * 4;
   g.moveTo(jsX - brkOff, cy - 22)
     .lineTo(jsX - brkOff - 14, cy)
@@ -755,7 +792,6 @@ function drawZigBolt({ g, w, h, t }: SceneFrameCtx): void {
   const cy = h * 0.52;
   const s = Math.min(h * 0.36, 68);
 
-  // Outer rotating high-voltage octagon containment ring
   const ringR = s * 1.38;
   const octPts: number[] = [];
   for (let i = 0; i < 8; i++) {
@@ -764,9 +800,7 @@ function drawZigBolt({ g, w, h, t }: SceneFrameCtx): void {
   }
   g.poly(octPts).stroke({ width: 1.5, color: 0xf7a41d, alpha: 0.4 });
 
-  // Flanking Zig angular brackets ([  Z  ])
   const bOff = s * 0.95;
-  // Left bracket
   g.poly([
     cx - bOff,
     cy - s * 0.55,
@@ -784,7 +818,6 @@ function drawZigBolt({ g, w, h, t }: SceneFrameCtx): void {
     .fill({ color: 0xf7a41d, alpha: 0.92 })
     .stroke({ width: 1.2, color: 0xffe49e, alpha: 0.8 });
 
-  // Right bracket
   g.poly([
     cx + bOff,
     cy + s * 0.55,
@@ -802,7 +835,6 @@ function drawZigBolt({ g, w, h, t }: SceneFrameCtx): void {
     .fill({ color: 0xf7a41d, alpha: 0.92 })
     .stroke({ width: 1.2, color: 0xffe49e, alpha: 0.8 });
 
-  // Iconic sharp diagonal Z lightning mark
   const pulse = 1 + Math.sin(t * 9) * 0.03;
   const zs = s * pulse;
   g.poly([
@@ -826,7 +858,6 @@ function drawZigBolt({ g, w, h, t }: SceneFrameCtx): void {
     .fill({ color: 0xf7a41d, alpha: 1 })
     .stroke({ width: 2, color: 0xfff2c2, alpha: 0.95 });
 
-  // Crackling high-voltage electric arcs snapping from Z tips to outer ring
   const arcSeeds = [
     { x0: cx + zs * 0.68, y0: cy - zs * 0.56, a: -0.45 },
     { x0: cx - zs * 0.68, y0: cy + zs * 0.56, a: 2.65 },
@@ -865,13 +896,11 @@ function drawGoGopher({ g, w, h, t }: SceneFrameCtx): void {
   const dir = Math.cos(t * 1.45) >= 0 ? 1 : -1;
   const cy = groundY - 40 - hop;
 
-  // Ground line & dynamic shadow
   g.moveTo(w * 0.08, groundY)
     .lineTo(w * 0.92, groundY)
     .stroke({ width: 1.5, color: 0x00add8, alpha: 0.45 });
   g.ellipse(cx, groundY + 2, 28 - hop * 0.35, 6).fill({ color: 0x000000, alpha: 0.55 });
 
-  // Concurrency goroutine channel orbs juggled in an arc over the gopher!
   const orbColors = [0x39ff14, 0xff6a00, 0x24e5ff, 0xffbe2e];
   g.ellipse(cx, cy - 38, 66, 26).stroke({ width: 1, color: 0x00add8, alpha: 0.28 });
   for (let i = 0; i < orbColors.length; i++) {
@@ -888,7 +917,6 @@ function drawGoGopher({ g, w, h, t }: SceneFrameCtx): void {
   const cyanDark = 0x007d9c;
   const tan = 0xe8cfb2;
 
-  // Little round ears
   for (const side of [-1, 1]) {
     g.circle(cx + side * 21, cy - 26, 8)
       .fill({ color: cyan, alpha: 1 })
@@ -896,21 +924,17 @@ function drawGoGopher({ g, w, h, t }: SceneFrameCtx): void {
     g.circle(cx + side * 21, cy - 26, 4).fill({ color: cyanDark, alpha: 1 });
   }
 
-  // Pill-shaped iconic Go Gopher body
   g.roundRect(cx - 25, cy - 30, 50, 62, 24)
     .fill({ color: cyan, alpha: 1 })
     .stroke({ width: 1.8, color: 0x05171e, alpha: 1 });
 
-  // Cute paws reaching up to juggle
   const pawBounce = Math.sin(t * 13) * 4;
   g.ellipse(cx - 27, cy + 4 - pawBounce, 7, 4.5).fill({ color: tan, alpha: 1 });
   g.ellipse(cx + 27, cy + 4 + pawBounce, 7, 4.5).fill({ color: tan, alpha: 1 });
 
-  // Feet
   g.ellipse(cx - 12, cy + 33, 8, 4.5).fill({ color: tan, alpha: 1 });
   g.ellipse(cx + 12, cy + 33, 8, 4.5).fill({ color: tan, alpha: 1 });
 
-  // Big iconic googly eyes tracking movement direction
   const lookX = dir * 2.8;
   for (const side of [-1, 1]) {
     const ex = cx + side * 10;
@@ -922,7 +946,6 @@ function drawGoGopher({ g, w, h, t }: SceneFrameCtx): void {
     g.circle(ex + lookX + 1.4, ey - 2.4, 1.3).fill({ color: 0xffffff, alpha: 1 });
   }
 
-  // Buck teeth sticking out below snout
   g.roundRect(cx - 5.5, cy + 5, 5, 9, 1.5)
     .fill({ color: 0xffffff, alpha: 1 })
     .stroke({ width: 1, color: 0x05171e, alpha: 0.9 });
@@ -930,7 +953,6 @@ function drawGoGopher({ g, w, h, t }: SceneFrameCtx): void {
     .fill({ color: 0xffffff, alpha: 1 })
     .stroke({ width: 1, color: 0x05171e, alpha: 0.9 });
 
-  // Tan snout cheeks + shiny dark button nose
   g.ellipse(cx - 5.5, cy + 3.5, 7, 5).fill({ color: tan, alpha: 1 });
   g.ellipse(cx + 5.5, cy + 3.5, 7, 5).fill({ color: tan, alpha: 1 });
   g.ellipse(cx, cy - 0.5, 5.5, 3.5).fill({ color: 0x261d17, alpha: 1 });

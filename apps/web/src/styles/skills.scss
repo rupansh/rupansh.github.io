@@ -629,8 +629,9 @@
     grid-column: 1 / -1;
   }
 
-  // Keep the 8 Core Languages in a symmetrical 4x2 grid on desktop (no single orphan item)
-  &:nth-child(1) .skill-rack__grid {
+  // Keep the 8-item racks (Languages & Blockchain) in a symmetrical 4x2 grid on desktop
+  &:nth-child(1) .skill-rack__grid,
+  &:nth-child(4) .skill-rack__grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
@@ -898,7 +899,8 @@
     grid-column: auto;
   }
 
-  .skill-rack:nth-child(1) .skill-rack__grid {
+  .skill-rack:nth-child(1) .skill-rack__grid,
+  .skill-rack:nth-child(4) .skill-rack__grid {
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   }
 
