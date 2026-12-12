@@ -243,9 +243,25 @@ function SplashApp() {
           </CrtWindow>
         </aside>
 
-        {/* Subtle Translucent Camera Hint (no dedicated button) */}
-        <div class="splash-cam-hint" aria-hidden="true">
-          [R] / DBL-CLICK · RECENTER
+        {/* Subtle Translucent Camera Hint & 3D Model CC-BY Attribution */}
+        <div class="splash-bottom-meta">
+          <div class="splash-credit">
+            3D:{" "}
+            <a href="https://skfb.ly/oN7QU" target="_blank" rel="noopener noreferrer">
+              &ldquo;Mech bust&rdquo;
+            </a>{" "}
+            by Just8 (edited) ·{" "}
+            <a
+              href="http://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Creative Commons Attribution
+            </a>
+          </div>
+          <div class="splash-cam-hint" aria-hidden="true">
+            [R] / DBL-CLICK · RECENTER
+          </div>
         </div>
       </section>
     </HudShell>

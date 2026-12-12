@@ -638,20 +638,54 @@
   }
 }
 
-// Subtle Translucent Camera Hint (non-intrusive, no dedicated button)
-.splash-cam-hint {
+// Subtle Translucent Camera Hint & 3D Model CC-BY Attribution
+.splash-bottom-meta {
   position: absolute;
   right: 0.7rem;
   bottom: 0.35rem;
   z-index: $z-content;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem 0.9rem;
   pointer-events: none;
-  font-size: 0.6rem;
-  letter-spacing: 0.12em;
-  color: rgba($ink-primary, 0.34);
+  font-size: 0.58rem;
+  letter-spacing: 0.1em;
+  color: rgba($ink-primary, 0.36);
   text-transform: uppercase;
 }
 
+.splash-credit {
+  pointer-events: auto;
+
+  a {
+    color: rgba($ink-primary, 0.54);
+    text-decoration: underline;
+    text-decoration-color: rgba($nerv-amber, 0.45);
+    text-underline-offset: 2px;
+    transition: color 120ms ease-out;
+
+    &:hover,
+    &:focus-visible {
+      color: $nerv-amber;
+      text-decoration-color: $nerv-amber;
+    }
+  }
+}
+
+.splash-cam-hint {
+  pointer-events: none;
+}
+
 @media (max-width: $bp-md) {
+  .splash-bottom-meta {
+    position: static;
+    grid-column: 1;
+    justify-content: flex-start;
+    padding-top: 0.35rem;
+  }
+
   .splash-stage {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr auto auto;
