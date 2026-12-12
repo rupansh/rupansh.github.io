@@ -506,7 +506,13 @@ export async function mountUnit01Stage(
     ? Math.round(((ROAR_END_RATIO - ROAR_START_RATIO) * 18_000) / ROAR_SPEED)
     : 2600;
 
+  const MIN_COOLDOWN_MS = 6_000;
+  const MAX_COOLDOWN_MS = 15_000;
+  const randomCooldownMs = () =>
+    MIN_COOLDOWN_MS + Math.random() * (MAX_COOLDOWN_MS - MIN_COOLDOWN_MS);
+
   let roarStartMs = performance.now();
+  let nextRoarAllowedAt = roarStartMs + ROAR_DURATION_MS + randomCooldownMs();
   let isInitialEntrance = true;
   let playingIdleLoop = false;
 
@@ -534,7 +540,12 @@ export async function mountUnit01Stage(
   startRoarClip();
 
   const triggerRoar = () => {
-    roarStartMs = performance.now();
+    const now = performance.now();
+    if (now < nextRoarAllowedAt) {
+      return;
+    }
+    roarStartMs = now;
+    nextRoarAllowedAt = now + ROAR_DURATION_MS + randomCooldownMs();
     isInitialEntrance = false;
     startRoarClip();
   };

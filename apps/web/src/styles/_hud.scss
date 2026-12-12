@@ -422,56 +422,60 @@ html.katana-active * {
   }
 
   &__blade {
-    width: 48px;
-    height: 48px;
+    width: 56px;
+    height: 56px;
     display: block;
     transform-origin: 2px 2px;
-    filter: drop-shadow(0 0 6px rgba($eva-green, 0.85)) drop-shadow(0 0 2px rgba($eva-purple, 0.7));
+    filter: drop-shadow(0 0 3px rgba($eva-green, 0.55)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.9));
     transition:
-      transform 95ms cubic-bezier(0.2, 0.9, 0.3, 1),
+      transform 85ms cubic-bezier(0.2, 0.9, 0.3, 1),
       filter 120ms ease-out;
   }
 
   &__reticle {
     opacity: 0;
-    transition: opacity 100ms ease-out;
+    transition: opacity 90ms ease-out;
+  }
+
+  &__conduit {
+    transition: stroke 120ms ease-out;
   }
 
   &__pulse {
-    animation: katana-energy-flow 900ms linear infinite;
+    animation: katana-energy-flow 1.05s linear infinite;
   }
 
   &__led {
-    animation: katana-led-pulse 1.4s steps(2, end) infinite;
+    animation: katana-led-pulse 1.8s steps(2, end) infinite;
   }
 
-  // Hovering interactive elements -> amber attack-ready stance
+  // Hovering interactive elements -> amber lock-on hum
   &--hover &__blade {
-    transform: rotate(-10deg) scale(1.06);
-    filter: drop-shadow(0 0 8px rgba($nerv-amber, 0.95)) drop-shadow(0 0 3px rgba($eva-green, 0.8));
+    transform: rotate(-7deg) scale(1.04);
+    filter: drop-shadow(0 0 5px rgba($nerv-amber, 0.78)) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.95));
   }
 
   &--hover &__reticle {
     opacity: 1;
   }
 
-  &--hover &__plasma {
+  &--hover &__conduit {
     stroke: $nerv-amber;
   }
 
   &--hover &__pulse {
-    animation-duration: 360ms;
+    animation-duration: 380ms;
   }
 
   // Alternating forehand / backhand combo slash swings
   &--slash-a &__blade {
-    transform: rotate(-46deg) scale(1.18);
-    filter: drop-shadow(0 0 12px rgba($eva-green, 1)) drop-shadow(0 0 8px rgba($nerv-amber, 0.95));
+    transform: rotate(-42deg) scale(1.1);
+    filter: drop-shadow(0 0 8px rgba($nerv-amber, 0.95)) drop-shadow(0 0 4px rgba($eva-green, 0.8));
   }
 
   &--slash-b &__blade {
-    transform: rotate(24deg) scale(1.18);
-    filter: drop-shadow(0 0 12px rgba($nerv-red, 1)) drop-shadow(0 0 8px rgba($nerv-amber, 0.95));
+    transform: rotate(22deg) scale(1.1);
+    filter: drop-shadow(0 0 8px rgba($nerv-red, 0.95)) drop-shadow(0 0 4px rgba($nerv-amber, 0.85));
   }
 }
 
@@ -480,18 +484,18 @@ html.katana-active * {
     stroke-dashoffset: 0;
   }
   to {
-    stroke-dashoffset: -33;
+    stroke-dashoffset: -39;
   }
 }
 
 @keyframes katana-led-pulse {
   0%,
   49% {
-    fill: $eva-green;
+    stroke: $nerv-amber;
   }
   50%,
   100% {
-    fill: $nerv-gold;
+    stroke: $eva-green;
   }
 }
 
