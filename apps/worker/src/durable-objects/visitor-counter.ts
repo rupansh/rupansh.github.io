@@ -1,35 +1,82 @@
 import { DurableObject } from "cloudflare:workers";
 import type { VisitorCountEvent, VisitorCountSnapshot } from "@portfolio/shared";
 import type { Env } from "../env.ts";
+import {
+  addHash64,
+  createRegisters,
+  estimateCardinality,
+  extractVisitorFingerprint,
+  hashVisitorKey,
+  HLL_REGISTERS,
+} from "./hyperloglog.ts";
 
-const TOTAL_STORAGE_KEY = "visitor_total";
-const HIT_COOLDOWN_MS = 30 * 60 * 1000; // 30 minutes per client fingerprint
+const HLL_REGISTERS_KEY = "visitor_hll_v1";
+const HLL_SALT_KEY = "visitor_hll_salt_v1";
+
+interface CounterState {
+  registers: Uint8Array;
+  salt: Uint8Array;
+  total: number;
+}
 
 export class VisitorCounterDO extends DurableObject<Env> {
-  private totalCache: number | null = null;
-  private recentHits = new Map<string, number>();
+  private stateCache: CounterState | null = null;
+  private loadingPromise: Promise<CounterState> | null = null;
 
-  private async getTotal(): Promise<number> {
-    if (this.totalCache !== null) {
-      return this.totalCache;
+  private async loadState(): Promise<CounterState> {
+    if (this.stateCache) {
+      return this.stateCache;
     }
-    const stored = await this.ctx.storage.get<number>(TOTAL_STORAGE_KEY);
-    this.totalCache = typeof stored === "number" ? stored : 0;
-    return this.totalCache;
-  }
+    if (!this.loadingPromise) {
+      this.loadingPromise = (async () => {
+        const [storedRegisters, storedSalt] = await Promise.all([
+          this.ctx.storage.get<Uint8Array | ArrayBuffer>(HLL_REGISTERS_KEY),
+          this.ctx.storage.get<Uint8Array | ArrayBuffer>(HLL_SALT_KEY),
+        ]);
 
-  private pruneRecentHits(now: number): void {
-    if (this.recentHits.size < 256) return;
-    for (const [key, ts] of this.recentHits) {
-      if (now - ts > HIT_COOLDOWN_MS) {
-        this.recentHits.delete(key);
-      }
+        let registers: Uint8Array;
+        if (storedRegisters instanceof Uint8Array && storedRegisters.byteLength === HLL_REGISTERS) {
+          registers = storedRegisters;
+        } else if (
+          storedRegisters instanceof ArrayBuffer &&
+          storedRegisters.byteLength === HLL_REGISTERS
+        ) {
+          registers = new Uint8Array(storedRegisters);
+        } else {
+          registers = createRegisters();
+        }
+
+        let salt: Uint8Array;
+        if (storedSalt instanceof Uint8Array && storedSalt.byteLength === 16) {
+          salt = storedSalt;
+        } else if (storedSalt instanceof ArrayBuffer && storedSalt.byteLength === 16) {
+          salt = new Uint8Array(storedSalt);
+        } else {
+          salt = new Uint8Array(16);
+          crypto.getRandomValues(salt);
+          await this.ctx.storage.put(HLL_SALT_KEY, salt);
+        }
+
+        const state: CounterState = {
+          registers,
+          salt,
+          total: estimateCardinality(registers),
+        };
+        this.stateCache = state;
+        this.loadingPromise = null;
+        return state;
+      })().catch((err: unknown) => {
+        this.loadingPromise = null;
+        throw err;
+      });
     }
+    return this.loadingPromise;
   }
 
   private async makeSnapshot(): Promise<VisitorCountSnapshot> {
+    const state = await this.loadState();
     return {
-      total: await this.getTotal(),
+      total: state.total,
       active: this.ctx.getWebSockets().length,
       updatedAt: Date.now(),
     };
@@ -73,25 +120,19 @@ export class VisitorCounterDO extends DurableObject<Env> {
     }
 
     if (request.method === "POST" && url.pathname.endsWith("/hit")) {
-      const now = Date.now();
-      this.pruneRecentHits(now);
+      const state = await this.loadState();
+      const fingerprint = extractVisitorFingerprint(request);
+      const hash = await hashVisitorKey(state.salt, fingerprint);
 
-      const clientKey =
-        request.headers.get("CF-Connecting-IP") ??
-        request.headers.get("X-Visitor-Id") ??
-        "anonymous";
-      const lastSeen = this.recentHits.get(clientKey);
-      let incremented = false;
-
-      if (!lastSeen || now - lastSeen > HIT_COOLDOWN_MS) {
-        const nextTotal = (await this.getTotal()) + 1;
-        this.totalCache = nextTotal;
-        await this.ctx.storage.put(TOTAL_STORAGE_KEY, nextTotal);
-        this.recentHits.set(clientKey, now);
-        incremented = true;
+      let countChanged = false;
+      if (addHash64(state.registers, hash)) {
+        const nextTotal = estimateCardinality(state.registers);
+        countChanged = nextTotal !== state.total;
+        state.total = nextTotal;
+        await this.ctx.storage.put(HLL_REGISTERS_KEY, state.registers);
       }
 
-      const snapshot = incremented ? await this.broadcast() : await this.makeSnapshot();
+      const snapshot = countChanged ? await this.broadcast() : await this.makeSnapshot();
       return Response.json(snapshot);
     }
 

@@ -17,6 +17,7 @@ Keep this folder lean. Only record invariants, contracts, and tradeoffs that are
 ## 2. Cloudflare Worker & Durable Object Invariants
 
 - **`VisitorCounterDO`**:
+  - Approximately unique visitor counting via a persistent 4 KiB HyperLogLog (`p=12`, 4096 registers, LinearCounting small-range correction, ~1.6% error at scale). Visitor identities (`CF-Connecting-IP` normalized to `/64` for IPv6 + `User-Agent`) are hashed with SHA-256 and a per-DO random salt so no PII/IPs are stored, and returning visitors trigger zero storage writes.
   - Non-blocking background updates: client sends `POST /api/visitors/hit` (`keepalive: true`) once per session and subscribes to live counts via WebSocket Hibernation (`GET /api/visitors/ws`).
   - Cached in `sessionStorage` so MPA navigations render the Nixie vacuum tubes immediately with zero flash.
 - **`SpotifyNowPlayingDO`**:
