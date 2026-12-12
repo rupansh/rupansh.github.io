@@ -14,6 +14,8 @@ export interface SkillEntry {
   id: string;
   name: string;
   category: SkillCategoryId;
+  /** Short hardware code displayed in the CRT switch key (e.g. PY-01). */
+  code?: string;
   /** Key identifying a custom PixiJS 2D animation scene, if any. */
   animationId?: string;
   notes?: string;

@@ -41,7 +41,9 @@ If `node`/`pnpm` are not on the outer `PATH`, run via `devenv shell -- <cmd>` (o
    - Never expose Spotify or other private secrets in `apps/web`. GitHub Secrets are the source of truth and are synced to Cloudflare Workers in `.github/workflows/deploy.yml`.
    - Preserve `SpotifyNowPlayingDO` rate limits, >30s playback caching, song-end expiry, and zero-viewer idle shutdown.
    - Visitor counter updates must never block client rendering.
-3. **Code quality & commits**:
+3. **Content authorship**:
+   - Never generate descriptive sentences, bios, skill explanations, or conjured placeholder projects. Leave prose and project entries empty (or use terse structural/telemetry labels) so the user can author all portfolio copy themselves.
+4. **Code quality & commits**:
    - ESLint (`--max-warnings=0`) and Prettier are enforced via `devenv` git hooks on every commit and in CI.
    - Commit on each major change with clear, concise commit messages.
    - Keep `docs/` brief—only record decisions the code itself does not make obvious.
