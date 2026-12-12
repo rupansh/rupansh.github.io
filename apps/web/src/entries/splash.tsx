@@ -27,7 +27,7 @@ function SplashApp() {
   const [modelSource, setModelSource] = createSignal<Unit01ModelSource>("proxy");
   const [harmonicSync, setHarmonicSync] = createSignal<number | null>(null);
   const [telemetry, setTelemetry] = createSignal<Unit01Telemetry>({
-    state: "ROARING",
+    state: "BERSERK",
     syncRatio: 400.0,
     yawDeg: 0,
     pitchDeg: 0,
@@ -90,7 +90,7 @@ function SplashApp() {
     });
   });
 
-  const isRoaring = () => telemetry().state === "ROARING";
+  const isRoaring = () => telemetry().state === "BERSERK";
   const displaySync = () =>
     telemetry().syncRatio > 102 ? telemetry().syncRatio : (harmonicSync() ?? telemetry().syncRatio);
   const syncBarWidth = () => `${Math.min(100, Math.max(6, (displaySync() / 400) * 100))}%`;
@@ -101,7 +101,7 @@ function SplashApp() {
         <canvas
           ref={canvasRef}
           class="splash-canvas"
-          aria-label="Interactive wireframe Unit-01 3D viewport"
+          aria-label="Interactive wireframe TEST-01 3D viewport"
         />
 
         {/* 1990s CAD Millimeter Edge Rulers & CRT Crosshair */}
@@ -114,7 +114,7 @@ function SplashApp() {
           <div class="splash-rail__hazard" aria-hidden="true" />
           <div class="splash-rail__bar">
             <span class="splash-rail__stamp">
-              {isRoaring() ? "警告 // BERSERK" : "初号機 // EVA-01"}
+              {isRoaring() ? "警告 // BERSERK" : "試作機 // TEST-01"}
             </span>
             <span class="splash-rail__cell">
               POWER: <b>INTERNAL</b>
@@ -230,7 +230,7 @@ function SplashApp() {
                 </tr>
                 <tr>
                   <th>MESH</th>
-                  <td>{modelSource() === "glb" ? "UNIT01.GLB" : "WIRE-PROXY"}</td>
+                  <td>{modelSource() === "glb" ? "TEST-01" : "WIRE-PROXY"}</td>
                 </tr>
                 <tr>
                   <th>OPTIC</th>

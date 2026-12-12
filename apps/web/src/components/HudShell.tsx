@@ -7,11 +7,11 @@ import { VacuumTubeCounter } from "./VacuumTubeCounter.tsx";
 export type PageId = "splash" | "skills" | "projects" | "blog" | "contact" | "404";
 
 const NAV_ITEMS: Array<{ id: PageId; label: string; href: string }> = [
-  { id: "splash", label: "01.SPLASH", href: "/" },
-  { id: "skills", label: "02.SKILLS", href: "/skills/" },
-  { id: "projects", label: "03.PROJECTS", href: "/projects/" },
-  { id: "blog", label: "04.BLOG", href: "/blog/" },
-  { id: "contact", label: "05.CONTACT", href: "/contact/" },
+  { id: "splash", label: "01 HOME", href: "/" },
+  { id: "skills", label: "02 SKILLS", href: "/skills/" },
+  { id: "projects", label: "03 PROJECTS", href: "/projects/" },
+  { id: "blog", label: "04 BLOG", href: "/blog/" },
+  { id: "contact", label: "05 CONTACT", href: "/contact/" },
 ];
 
 export interface HudShellProps {
@@ -25,8 +25,7 @@ export function HudShell(props: HudShellProps) {
     <div class="hud-layout">
       <header class="hud-header">
         <a class="hud-brand" href="/">
-          <span>RUPANSH // MAGI-01</span>
-          <small>特務機関</small>
+          <span>RUPANSH</span>
         </a>
 
         <nav class="hud-nav" aria-label="Primary">

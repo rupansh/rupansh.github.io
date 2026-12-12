@@ -18,7 +18,7 @@ import type { MorphTarget } from "@babylonjs/core/Morph/morphTarget";
 import { Scene } from "@babylonjs/core/scene";
 import "@babylonjs/loaders/glTF/2.0/glTFLoader";
 
-export type Unit01State = "ROARING" | "TRACKING" | "STANDBY";
+export type Unit01State = "BERSERK" | "TRACKING" | "STANDBY";
 export type Unit01ModelSource = "glb" | "proxy";
 
 export interface Unit01Telemetry {
@@ -673,7 +673,7 @@ export async function mountUnit01Stage(
 
     if (options.onTelemetry && now - lastTelemetryAt > 100) {
       lastTelemetryAt = now;
-      const state: Unit01State = isRoaring ? "ROARING" : hasPointer ? "TRACKING" : "STANDBY";
+      const state: Unit01State = isRoaring ? "BERSERK" : hasPointer ? "TRACKING" : "STANDBY";
       const syncRatio = isRoaring ? 99.8 + roarIntensity * 300.2 : 98.4 + Math.sin(sec * 1.3) * 1.1;
       options.onTelemetry({
         state,

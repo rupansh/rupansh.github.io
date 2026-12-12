@@ -387,7 +387,7 @@ export function SyncHarmonics(props: SyncHarmonicsProps) {
         props.onSyncChange(convergedPct);
       }
       const displayPct = props.syncRatio;
-      ctx.fillText(`| SUBJECT : RUPANSH SEKAR // EVA-01 |`, width - 6, height - botPad - 13);
+      ctx.fillText(`| SUBJECT : RUPANSH SEKAR // TEST-01 |`, width - 6, height - botPad - 13);
       ctx.fillText(
         `| HARMONICS LINKUP : SYNC ${displayPct.toFixed(1)}% |`,
         width - 6,
