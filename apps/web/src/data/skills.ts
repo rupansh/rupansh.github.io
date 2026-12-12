@@ -64,6 +64,21 @@ export const SKILL_SECTIONS: SkillSection[] = [
         animationId: "cpp-factory",
         projects: [
           {
+            name: "ChimeraKernelProject",
+            url: "https://github.com/ChimeraKernelProject",
+            authorship: "human",
+          },
+          {
+            name: "edk2-beryllium",
+            url: "https://github.com/rupansh/edk2-beryllium",
+            authorship: "human",
+          },
+          {
+            name: "edk2-land",
+            url: "https://github.com/rupansh/edk2-land",
+            authorship: "human",
+          },
+          {
             name: "helios",
             url: "https://github.com/winboat-org/helios",
             authorship: "vibe",
@@ -131,7 +146,7 @@ export const SKILL_SECTIONS: SkillSection[] = [
           {
             name: "rupansh.github.io",
             url: "https://github.com/rupansh/rupansh.github.io",
-            authorship: "human",
+            authorship: "vibe",
           },
           {
             name: "YuanshenServer",
