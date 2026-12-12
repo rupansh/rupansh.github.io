@@ -273,6 +273,23 @@
     }
   }
 
+  // Static unmodified brand mark overlay (sits cleanly above scanlines with generous clearspace)
+  &__static-mark {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+
+    img {
+      width: auto;
+      height: 112px;
+      display: block;
+      user-select: none;
+    }
+  }
+
   &__hud-tl,
   &__hud-br {
     position: absolute;

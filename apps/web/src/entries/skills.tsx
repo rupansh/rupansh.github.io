@@ -181,6 +181,17 @@ function SkillsApp() {
 
             <div class="skills-monitor__viewport">
               <div ref={stageRef} class="skills-monitor__canvas" />
+              <Show when={activeSceneId() === "solana-pulse"}>
+                <div class="skills-monitor__static-mark">
+                  <img
+                    src={`${import.meta.env.BASE_URL}logos/solanaLogoMark.svg`}
+                    alt="Solana"
+                    width={101}
+                    height={88}
+                    draggable={false}
+                  />
+                </div>
+              </Show>
               <div class="skills-monitor__hud-tl" aria-hidden="true">
                 {selectedEntry().section.code} // {selectedEntry().section.jpLabel}
               </div>

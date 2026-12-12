@@ -7,3 +7,4 @@ devenv.lock
 *.min.js
 *.swp
 *.swo
+apps/web/public/logos/

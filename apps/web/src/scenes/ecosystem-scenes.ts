@@ -1,48 +1,5 @@
-import { FillGradient, type Graphics } from "pixi.js";
+import type { Graphics } from "pixi.js";
 import type { SceneFrameCtx } from "./language-scenes.ts";
-
-// Cached per-bar GPU FillGradients forming the official Solana vertical-diagonal mint -> cyan -> purple emblem
-let solanaGrads: [FillGradient, FillGradient, FillGradient] | undefined;
-function getSolanaGradients(): [FillGradient, FillGradient, FillGradient] {
-  if (!solanaGrads) {
-    solanaGrads = [
-      new FillGradient({
-        type: "linear",
-        start: { x: 0, y: 0.5 },
-        end: { x: 1, y: 0.5 },
-        colorStops: [
-          { offset: 0, color: "#03E1FF" },
-          { offset: 0.45, color: "#00F2B4" },
-          { offset: 1, color: "#00FFA3" },
-        ],
-        textureSpace: "local",
-      }),
-      new FillGradient({
-        type: "linear",
-        start: { x: 0, y: 0.5 },
-        end: { x: 1, y: 0.5 },
-        colorStops: [
-          { offset: 0, color: "#9945FF" },
-          { offset: 0.5, color: "#4B9BFF" },
-          { offset: 1, color: "#03E1FF" },
-        ],
-        textureSpace: "local",
-      }),
-      new FillGradient({
-        type: "linear",
-        start: { x: 0, y: 0.5 },
-        end: { x: 1, y: 0.5 },
-        colorStops: [
-          { offset: 0, color: "#DC1FFF" },
-          { offset: 0.55, color: "#9945FF" },
-          { offset: 1, color: "#36C5FF" },
-        ],
-        textureSpace: "local",
-      }),
-    ];
-  }
-  return solanaGrads;
-}
 
 /**
  * Helper: pack (r, g, b) in [0..255] into 24-bit hex color.
@@ -632,69 +589,28 @@ function drawMatlabMembrane({ g, w, h, t }: SceneFrameCtx): void {
 }
 
 /**
- * 5. SOLANA (Anchor & Pinocchio) — Official 3 slanted Solana parallelograms
- * rendered with the authentic Solana mint -> cyan -> purple gradient, animated
- * kinetic shearing wave, and high-throughput finality streaks.
+ * 5. SOLANA (Anchor & Pinocchio) — Ambient backdrop only.
+ * The official unmodified solanaLogoMark.svg is rendered statically above the
+ * stage in skills.tsx with zero animation or brand-mark modification.
  */
-function drawSolanaPulse({ g, w, h, t }: SceneFrameCtx): void {
-  const cx = w * 0.5;
+function drawSolanaBackdrop({ g, w, h, t }: SceneFrameCtx): void {
   const cy = h * 0.52;
-  const barW = Math.min(w * 0.36, 178);
-  const barH = Math.min(h * 0.115, 27);
-  const gap = barH * 1.48;
-  const skew = barH * 0.92;
-  const grads = getSolanaGradients();
-
-  // High-speed TPS finality streaks racing behind the emblem
-  for (let i = 0; i < 8; i++) {
-    const laneY = cy - gap * 1.6 + (i / 7) * (gap * 3.2);
+  // Subtle ambient telemetry streaks in the outer backdrop (keeps clearspace around the static SVG mark)
+  for (let i = 0; i < 6; i++) {
+    const side = i < 3 ? -1 : 1;
+    const laneY = cy + side * (74 + (i % 3) * 14);
+    if (laneY < 16 || laneY > h - 16) continue;
     const dir = i % 2 === 0 ? 1 : -1;
-    const frac = (((t * (1.5 + (i % 3) * 0.4) + i * 0.23) % 1) + 1) % 1;
+    const frac = (((t * (0.9 + (i % 3) * 0.25) + i * 0.27) % 1) + 1) % 1;
     const sx = dir > 0 ? frac * w : (1 - frac) * w;
-    const len = 34 + (i % 3) * 26;
+    const len = 28 + (i % 3) * 18;
     g.moveTo(sx, laneY)
       .lineTo(sx + dir * len, laneY)
       .stroke({
-        width: 1.2,
-        color: i % 2 === 0 ? 0x00ffa3 : 0x9945ff,
-        alpha: 0.3,
+        width: 1,
+        color: i % 2 === 0 ? 0x19fb9b : 0x9945ff,
+        alpha: 0.28,
       });
-  }
-
-  // 3 Official Solana Bars:
-  // Bar 0 (top): right-leaning (top shifted right by +skew)
-  // Bar 1 (middle): left-leaning (top shifted left by -skew)
-  // Bar 2 (bottom): right-leaning (top shifted right by +skew)
-  const bars: Array<{ y: number; lean: 1 | -1; phase: number }> = [
-    { y: cy - gap, lean: 1, phase: 0 },
-    { y: cy, lean: -1, phase: 1.4 },
-    { y: cy + gap, lean: 1, phase: 2.8 },
-  ];
-
-  for (let bi = 0; bi < bars.length; bi++) {
-    const bar = bars[bi]!;
-    const slide = Math.sin(t * 2.8 + bar.phase) * 9 * bar.lean;
-    const bx = cx + slide;
-    const halfW = barW * 0.5;
-    const halfH = barH * 0.5;
-    const topShift = bar.lean * skew * 0.5;
-    const botShift = -topShift;
-
-    const pts = [
-      bx - halfW + topShift,
-      bar.y - halfH,
-      bx + halfW + topShift,
-      bar.y - halfH,
-      bx + halfW + botShift,
-      bar.y + halfH,
-      bx - halfW + botShift,
-      bar.y + halfH,
-    ];
-
-    // Subtle soft glow silhouette behind bar
-    g.poly(pts).stroke({ width: 5, color: bi === 2 ? 0x9945ff : 0x00ffa3, alpha: 0.16 });
-    // Authentic Solana gradient fill + crisp bright top specular hairline
-    g.poly(pts).fill(grads[bi]!).stroke({ width: 1.1, color: 0xffffff, alpha: 0.32 });
   }
 }
 
@@ -1104,7 +1020,7 @@ export const ECOSYSTEM_SCENE_DRAWERS: Record<string, (ctx: SceneFrameCtx) => voi
   "linux-tux": (ctx) => drawTuxMascot(ctx, false),
   "linux-tux-builder": (ctx) => drawTuxMascot(ctx, true),
   "matlab-membrane": drawMatlabMembrane,
-  "solana-pulse": drawSolanaPulse,
+  "solana-pulse": drawSolanaBackdrop,
   "aosp-cogs": drawAospCogs,
   "ai-pytorch": drawAiPyTorch,
   "ai-tensorflow": drawAiTensorFlow,
