@@ -379,7 +379,7 @@
   width: 288px;
   position: relative;
   z-index: $z-content;
-  pointer-events: auto;
+  pointer-events: none;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
@@ -387,30 +387,115 @@
 }
 
 .crt-module {
-  background: rgba($bg-chassis, 0.92);
+  pointer-events: auto;
+  background: rgba($bg-chassis, 0.94);
   border-top: 2px solid $bevel-hi;
   border-left: 2px solid $bevel-hi;
   border-right: 2px solid $bevel-lo;
   border-bottom: 2px solid $bevel-lo;
   box-shadow: inset 0 0 0 1px rgba($nerv-amber, 0.55);
-  padding: 0.4rem;
+  padding: 0;
 
   &__bar {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    gap: 0.35rem;
     background: $bg-recess;
     border-bottom: 1px solid $nerv-amber;
-    padding: 0.16rem 0.35rem;
-    margin-bottom: 0.35rem;
+    padding: 0.2rem 0.32rem;
     font-size: 0.62rem;
     font-weight: 700;
     letter-spacing: 0.09em;
     color: $nerv-gold;
   }
+}
 
-  &--table {
+.crt-win {
+  position: relative;
+  will-change: transform;
+
+  &--dragging {
+    box-shadow:
+      inset 0 0 0 1px $eva-green,
+      0 0 14px rgba($eva-green, 0.25);
+  }
+
+  &--collapsed &__bar {
+    border-bottom: 0;
+  }
+
+  &__bar {
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+
+    &:active {
+      cursor: grabbing;
+    }
+  }
+
+  &__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  &__grip {
+    color: rgba($nerv-amber, 0.72);
+    letter-spacing: -1px;
+    font-size: 0.64rem;
+  }
+
+  &__controls {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    flex-shrink: 0;
+  }
+
+  &__btn {
+    width: 17px;
+    height: 15px;
     padding: 0;
+    display: grid;
+    place-items: center;
+    font: inherit;
+    font-size: 0.72rem;
+    line-height: 1;
+    font-weight: 700;
+    color: $ink-primary;
+    background: linear-gradient(180deg, #272233 0%, #14111c 100%);
+    border-top: 1px solid $bevel-hi;
+    border-left: 1px solid $bevel-hi;
+    border-right: 1px solid $bevel-lo;
+    border-bottom: 1px solid $bevel-lo;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+      background: $nerv-amber;
+      color: $bg-void;
+    }
+
+    &:active {
+      border-top: 1px solid $bevel-lo;
+      border-left: 1px solid $bevel-lo;
+      border-right: 1px solid $bevel-hi;
+      border-bottom: 1px solid $bevel-hi;
+    }
+  }
+
+  &__body {
+    padding: 0.4rem;
+
+    &--flush {
+      padding: 0;
+    }
   }
 }
 

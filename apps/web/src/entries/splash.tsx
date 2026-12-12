@@ -1,5 +1,6 @@
 import { createSignal, onCleanup, onMount } from "solid-js";
 import { render } from "solid-js/web";
+import { CrtWindow } from "../components/CrtWindow.tsx";
 import { HudShell } from "../components/HudShell.tsx";
 import { SyncHarmonics } from "../components/SyncHarmonics.tsx";
 import type {
@@ -169,13 +170,12 @@ function SplashApp() {
           </div>
         </div>
 
-        {/* Right-Side Dense 1995 MAGI Honeycomb & CRT Telemetry Rack */}
+        {/* Right-Side Movable & Collapsable 1995 MAGI CRT Windows */}
         <aside class="splash-telemetry" aria-label="MAGI Telemetry">
-          <div class="crt-module">
-            <div class="crt-module__bar">
-              <span>MAGI SYSTEM // 合議</span>
-              <span class="crt-led">{engineReady() ? "ACCEPT" : "BOOT"}</span>
-            </div>
+          <CrtWindow
+            title="MAGI SYSTEM // 合議"
+            badge={<span class="crt-led">{engineReady() ? "ACCEPT" : "BOOT"}</span>}
+          >
             <div class="magi-hex-cluster">
               <div class="magi-hex magi-hex--top">
                 <small>01</small>
@@ -192,22 +192,25 @@ function SplashApp() {
                 </div>
               </div>
             </div>
-          </div>
+          </CrtWindow>
 
-          <div class="crt-module">
-            <div class="crt-module__bar">
-              <span>同期率 // HARMONICS</span>
-              <span class="crt-sync-num">{telemetry().syncRatio.toFixed(1)}%</span>
-            </div>
+          <CrtWindow
+            title="同期率 // HARMONICS"
+            badge={<span class="crt-sync-num">{telemetry().syncRatio.toFixed(1)}%</span>}
+          >
             <div class="led-meter">
               <div class="led-meter__fill" style={{ width: syncBarWidth() }} />
             </div>
             <div class="oscilloscope">
               <SyncHarmonics roaring={isRoaring()} syncRatio={telemetry().syncRatio} />
             </div>
-          </div>
+          </CrtWindow>
 
-          <div class="crt-module crt-module--table">
+          <CrtWindow
+            title="TELEMETRY // 計測"
+            badge={<span class="crt-sync-num">{telemetry().state}</span>}
+            bodyClass="crt-win__body--flush"
+          >
             <table class="crt-table">
               <tbody>
                 <tr>
@@ -230,7 +233,7 @@ function SplashApp() {
                 </tr>
               </tbody>
             </table>
-          </div>
+          </CrtWindow>
         </aside>
 
         {/* Subtle Translucent Camera Hint (no dedicated button) */}
