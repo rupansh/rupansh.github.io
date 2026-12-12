@@ -49,5 +49,12 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    proxy: {
+      "/_hashnode/rss.xml": {
+        target: "https://rupansh.hashnode.dev",
+        changeOrigin: true,
+        rewrite: () => "/rss.xml",
+      },
+    },
   },
 });

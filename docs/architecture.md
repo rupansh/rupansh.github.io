@@ -24,6 +24,7 @@ Keep this folder lean. Only record invariants, contracts, and tradeoffs that are
   - **>30s playback rule**: Tracks with `progress_ms < 30_000` are **not** cached; an alarm is scheduled to re-check in 30s. Once `progress_ms >= 30_000`, the track + album art URL is cached until `now + remainingMs` (song end), with an alarm scheduled just after song end to refresh if viewers remain connected.
   - **Auto-requeue**: Any fresh WebSocket or HTTP request wakes the DO and requeues polling if the cache is stale/empty.
   - **Concrete rate limits**: Minimum 15s between upstream Spotify calls, maximum 18 upstream calls per 5-minute rolling window, and full respect for `429 Retry-After`.
+- **Hashnode Blog Mirror**: `apps/worker/src/hashnode.ts` fetches `https://<HASHNODE_HOST>/rss.xml` (Hashnode moved public `gql.hashnode.com` behind Pro) and parses full `<content:encoded>` HTML via the shared parser in `packages/shared/src/hashnode-rss.ts`; Vite proxies `/_hashnode/rss.xml` during local `dev:web`.
 
 ## 3. CI/CD & Secrets Source of Truth
 

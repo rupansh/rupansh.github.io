@@ -1,15 +1,17 @@
-import type {
-  HashnodePostDetail,
-  HashnodePostSummary,
-  NowPlayingEvent,
-  NowPlayingSnapshot,
-  VisitorCountEvent,
-  VisitorCountSnapshot,
+import {
+  type HashnodePostDetail,
+  type HashnodePostSummary,
+  type NowPlayingEvent,
+  type NowPlayingSnapshot,
+  parseHashnodeRss,
+  toHashnodeSummary,
+  type VisitorCountEvent,
+  type VisitorCountSnapshot,
 } from "@portfolio/shared";
 
 const WORKER_URL =
   (import.meta.env.VITE_WORKER_URL as string | undefined)?.replace(/\/+$/, "") ?? "";
-const HASHNODE_HOST =
+export const HASHNODE_HOST =
   (import.meta.env.VITE_HASHNODE_HOST as string | undefined) ?? "rupansh.hashnode.dev";
 
 const VISITOR_STORAGE_KEY = "magi_visitor_snapshot";
@@ -154,6 +156,29 @@ export function subscribeNowPlaying(onUpdate: (snapshot: NowPlayingSnapshot) => 
   };
 }
 
+let rssCachePromise: Promise<HashnodePostDetail[]> | null = null;
+
+async function fetchRssFallback(): Promise<HashnodePostDetail[]> {
+  if (!rssCachePromise) {
+    rssCachePromise = fetch("/_hashnode/rss.xml", {
+      headers: { Accept: "application/rss+xml, application/xml, text/xml" },
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error(`RSS proxy unavailable (${res.status})`);
+        const xml = await res.text();
+        if (!xml.includes("<rss") && !xml.includes("<item")) {
+          throw new Error("Invalid RSS feed response");
+        }
+        return parseHashnodeRss(xml);
+      })
+      .catch((err: unknown) => {
+        rssCachePromise = null;
+        throw err;
+      });
+  }
+  return rssCachePromise;
+}
+
 export async function fetchBlogPosts(): Promise<HashnodePostSummary[]> {
   if (WORKER_URL) {
     try {
@@ -163,65 +188,12 @@ export async function fetchBlogPosts(): Promise<HashnodePostSummary[]> {
         return data.posts;
       }
     } catch {
-      // Fall back to direct public Hashnode GraphQL API.
+      // Fall back to local dev RSS proxy when worker is unavailable.
     }
   }
 
-  const res = await fetch("https://gql.hashnode.com/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      query: `
-        query ListPosts($host: String!) {
-          publication(host: $host) {
-            posts(first: 12) {
-              edges {
-                node {
-                  id slug title brief publishedAt readTimeInMinutes url
-                  coverImage { url }
-                  tags { name }
-                }
-              }
-            }
-          }
-        }
-      `,
-      variables: { host: HASHNODE_HOST },
-    }),
-  });
-  if (!res.ok) throw new Error(`Failed to fetch blog posts (${res.status})`);
-  const json = (await res.json()) as {
-    data?: {
-      publication?: {
-        posts?: {
-          edges?: Array<{
-            node: {
-              id: string;
-              slug: string;
-              title: string;
-              brief: string;
-              publishedAt: string;
-              readTimeInMinutes: number;
-              url: string;
-              coverImage?: { url: string } | null;
-              tags?: Array<{ name: string }>;
-            };
-          }>;
-        };
-      };
-    };
-  };
-  return (json.data?.publication?.posts?.edges ?? []).map(({ node }) => ({
-    id: node.id,
-    slug: node.slug,
-    title: node.title,
-    brief: node.brief,
-    publishedAt: node.publishedAt,
-    readTimeInMinutes: node.readTimeInMinutes,
-    url: node.url,
-    coverImageUrl: node.coverImage?.url ?? null,
-    tags: (node.tags ?? []).map((t) => t.name),
-  }));
+  const posts = await fetchRssFallback();
+  return posts.map(toHashnodeSummary);
 }
 
 export async function fetchBlogPost(slug: string): Promise<HashnodePostDetail | null> {
@@ -233,60 +205,10 @@ export async function fetchBlogPost(slug: string): Promise<HashnodePostDetail | 
         return data.post;
       }
     } catch {
-      // Fall back to direct Hashnode GraphQL API.
+      // Fall back to local dev RSS proxy.
     }
   }
 
-  const res = await fetch("https://gql.hashnode.com/", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      query: `
-        query GetPost($host: String!, $slug: String!) {
-          publication(host: $host) {
-            post(slug: $slug) {
-              id slug title brief publishedAt readTimeInMinutes url
-              coverImage { url }
-              tags { name }
-              content { html }
-            }
-          }
-        }
-      `,
-      variables: { host: HASHNODE_HOST, slug },
-    }),
-  });
-  if (!res.ok) throw new Error(`Failed to fetch post (${res.status})`);
-  const json = (await res.json()) as {
-    data?: {
-      publication?: {
-        post?: {
-          id: string;
-          slug: string;
-          title: string;
-          brief: string;
-          publishedAt: string;
-          readTimeInMinutes: number;
-          url: string;
-          coverImage?: { url: string } | null;
-          tags?: Array<{ name: string }>;
-          content?: { html: string };
-        } | null;
-      };
-    };
-  };
-  const node = json.data?.publication?.post;
-  if (!node) return null;
-  return {
-    id: node.id,
-    slug: node.slug,
-    title: node.title,
-    brief: node.brief,
-    publishedAt: node.publishedAt,
-    readTimeInMinutes: node.readTimeInMinutes,
-    url: node.url,
-    coverImageUrl: node.coverImage?.url ?? null,
-    tags: (node.tags ?? []).map((t) => t.name),
-    contentHtml: node.content?.html ?? "",
-  };
+  const posts = await fetchRssFallback();
+  return posts.find((p) => p.slug === slug) ?? null;
 }
