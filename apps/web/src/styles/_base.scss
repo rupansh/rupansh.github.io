@@ -18,10 +18,10 @@ body {
   background: $bg-void;
   color: $ink-primary;
   font-family: $font-mono;
-  font-size: 15px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+  line-height: 1.4;
   overflow-x: hidden;
+  text-rendering: optimizeSpeed;
 }
 
 a {
@@ -36,68 +36,74 @@ a {
 
 :focus-visible {
   outline: 2px solid $eva-green;
-  outline-offset: 2px;
+  outline-offset: 1px;
 }
 
-// Subtle CRT phosphor scanlines across the viewport
+// CRT tube curved vignette & dark bezel shadow
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: $z-scanlines - 1;
+  background: radial-gradient(
+    ellipse at center,
+    transparent 62%,
+    rgba(0, 0, 0, 0.42) 88%,
+    rgba(0, 0, 0, 0.78) 100%
+  );
+}
+
+// Visible 90s CRT raster scanlines + subtle phosphor aperture grid
 body::after {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: $z-scanlines;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(255, 255, 255, 0.025) 0,
-    rgba(255, 255, 255, 0.025) 1px,
-    transparent 1px,
-    transparent 3px
-  );
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.24) 0,
+      rgba(0, 0, 0, 0.24) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    repeating-linear-gradient(
+      to right,
+      rgba(255, 106, 0, 0.018) 0,
+      rgba(255, 106, 0, 0.018) 1px,
+      transparent 1px,
+      transparent 4px
+    );
 }
 
+// Industrial 90s double-ruled beveled instrument frame
 .magi-frame {
   background: $bg-panel;
-  border: 2px solid $border-hard;
-  box-shadow: inset 0 0 0 1px rgba($nerv-amber, 0.25);
+  border-top: 2px solid $bevel-hi;
+  border-left: 2px solid $bevel-hi;
+  border-right: 2px solid $bevel-lo;
+  border-bottom: 2px solid $bevel-lo;
+  box-shadow:
+    inset 0 0 0 1px rgba($nerv-amber, 0.45),
+    0 0 0 1px $bg-void;
   position: relative;
-
-  &::before {
-    content: "";
-    position: absolute;
-    top: -2px;
-    left: -2px;
-    width: 14px;
-    height: 14px;
-    border-top: 2px solid $nerv-amber;
-    border-left: 2px solid $nerv-amber;
-    pointer-events: none;
-  }
-
-  &::after {
-    content: "";
-    position: absolute;
-    right: -2px;
-    bottom: -2px;
-    width: 14px;
-    height: 14px;
-    border-right: 2px solid $eva-green;
-    border-bottom: 2px solid $eva-green;
-    pointer-events: none;
-  }
 }
 
 .display-title {
-  font-family: $font-display;
+  font-family: $font-eva-serif;
+  font-weight: 900;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  line-height: 0.95;
+  letter-spacing: -0.02em;
+  line-height: 0.92;
   margin: 0;
 }
 
 .badge-authorship {
   display: inline-block;
-  padding: 0.1rem 0.45rem;
-  font-size: 0.72rem;
+  padding: 0.08rem 0.4rem;
+  font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -105,17 +111,17 @@ body::after {
 
   &[data-authorship="human"] {
     color: $eva-green;
-    background: rgba($eva-green, 0.1);
+    background: rgba($eva-green, 0.14);
   }
 
   &[data-authorship="vibe"] {
     color: $eva-purple;
-    background: rgba($eva-purple, 0.16);
+    background: rgba($eva-purple, 0.22);
   }
 
   &[data-authorship="mixed"] {
     color: $nerv-gold;
-    background: rgba($nerv-gold, 0.12);
+    background: rgba($nerv-gold, 0.16);
   }
 }
 

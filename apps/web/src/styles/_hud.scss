@@ -7,63 +7,117 @@
   position: relative;
 }
 
+// 1995 Rackmount CRT Console Top Bar
 .hud-header {
   position: sticky;
   top: 0;
   z-index: $z-hud;
-  background: rgba($bg-void, 0.92);
+  background: linear-gradient(180deg, #17151f 0%, #0d0c12 100%);
+  border-top: 3px solid $nerv-amber;
   border-bottom: 2px solid $nerv-amber;
-  padding: 0.65rem 1rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 190, 46, 0.35),
+    0 2px 0 $bg-void;
+  padding: 0.35rem 0.6rem;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: stretch;
   justify-content: space-between;
-  gap: 0.75rem 1.25rem;
+  gap: 0.45rem;
 }
 
 .hud-brand {
   display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  font-family: $font-display;
-  font-size: 1.25rem;
-  letter-spacing: 0.08em;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0.55rem;
+  background: $bg-recess;
+  border-top: 2px solid $bevel-lo;
+  border-left: 2px solid $bevel-lo;
+  border-right: 1px solid $bevel-hi;
+  border-bottom: 1px solid $bevel-hi;
+  font-family: $font-eva-serif;
+  font-weight: 900;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
   color: $nerv-amber;
   text-transform: uppercase;
+  text-shadow: 0 0 8px rgba($nerv-amber, 0.55);
 
   small {
     font-family: $font-mono;
-    font-size: 0.7rem;
-    color: $eva-green;
-    border: 1px solid $eva-green;
-    padding: 0.05rem 0.35rem;
+    font-size: 0.64rem;
+    font-weight: 700;
+    color: $bg-void;
+    background: $eva-green;
+    padding: 0.06rem 0.3rem;
+    letter-spacing: 0.08em;
+    text-shadow: none;
   }
 }
 
+// Physical Beveled Hardware Push-Button Strip
 .hud-nav {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: $bg-recess;
+  border-top: 2px solid $bevel-lo;
+  border-left: 2px solid $bevel-lo;
+  border-right: 1px solid $bevel-hi;
+  border-bottom: 1px solid $bevel-hi;
 
   a {
-    padding: 0.3rem 0.65rem;
-    font-size: 0.82rem;
+    position: relative;
+    padding: 0.28rem 0.58rem 0.28rem 1.05rem;
+    font-size: 0.74rem;
+    font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 0.08em;
-    border: 1px solid $border-hard;
+    letter-spacing: 0.06em;
     color: $ink-primary;
-    background: $bg-panel;
+    background: linear-gradient(180deg, #221f2b 0%, #14121a 100%);
+    border-top: 2px solid $bevel-hi;
+    border-left: 2px solid $bevel-hi;
+    border-right: 2px solid $bevel-lo;
+    border-bottom: 2px solid $bevel-lo;
+
+    &::before {
+      content: "";
+      position: absolute;
+      left: 0.36rem;
+      top: 50%;
+      width: 6px;
+      height: 6px;
+      transform: translateY(-50%);
+      background: #3d2817;
+      border: 1px solid #000;
+    }
 
     &:hover {
-      border-color: $nerv-amber;
       color: $nerv-gold;
+      background: linear-gradient(180deg, #2d2538 0%, #1a1524 100%);
+
+      &::before {
+        background: $nerv-amber;
+        box-shadow: 0 0 6px $nerv-amber;
+      }
     }
 
     &[aria-current="page"] {
-      border-color: $eva-green;
-      color: $bg-void;
-      background: $eva-green;
-      font-weight: 700;
+      background: #0b160c;
+      color: $eva-green;
+      border-top: 2px solid $bevel-lo;
+      border-left: 2px solid $bevel-lo;
+      border-right: 2px solid $bevel-hi;
+      border-bottom: 2px solid $bevel-hi;
+      text-shadow: 0 0 8px rgba($eva-green, 0.75);
+
+      &::before {
+        background: $eva-green;
+        box-shadow: 0 0 7px $eva-green;
+      }
     }
   }
 }
@@ -72,49 +126,64 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.85rem;
+  gap: 0.45rem;
 }
 
-// Vacuum / Nixie Tube Visitor Counter
+// Authentic Recessed Nixie / Vacuum Tube Counter Bay
 .vacuum-counter {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.25rem 0.5rem;
-  background: #080605;
-  border: 1px solid $border-hard;
+  gap: 0.4rem;
+  padding: 0.18rem 0.4rem;
+  background: #0a0706;
+  border-top: 2px solid $bevel-lo;
+  border-left: 2px solid $bevel-lo;
+  border-right: 1px solid $bevel-hi;
+  border-bottom: 1px solid $bevel-hi;
 
   &__label {
-    font-size: 0.65rem;
+    font-size: 0.6rem;
+    font-weight: 700;
     text-transform: uppercase;
-    color: $ink-dim;
+    color: $nerv-amber;
     letter-spacing: 0.08em;
+    writing-mode: horizontal-tb;
   }
 
   &__tubes {
     display: inline-flex;
-    gap: 0.2rem;
+    gap: 2px;
+    padding: 2px 3px 3px;
+    background: #040202;
+    border-bottom: 2px solid #4a3520;
   }
 
   &__tube {
-    width: 1.35rem;
-    height: 1.85rem;
+    position: relative;
+    width: 1.25rem;
+    height: 1.75rem;
     display: grid;
     place-items: center;
-    background: radial-gradient(circle at 50% 45%, rgba($nerv-amber, 0.32), #120905 75%);
-    border: 1px solid rgba($nerv-gold, 0.45);
-    border-radius: 0.45rem 0.45rem 0.1rem 0.1rem;
-    color: #ff9a2e;
+    background:
+      repeating-linear-gradient(0deg, rgba(255, 150, 40, 0.07) 0 1px, transparent 1px 3px),
+      radial-gradient(circle at 50% 45%, rgba($nerv-amber, 0.42), #150803 74%);
+    border: 1px solid rgba($nerv-gold, 0.55);
+    border-bottom: 2px solid #6b4926;
+    border-radius: 0.4rem 0.4rem 0 0;
+    color: #ff9c2a;
     font-weight: 700;
-    font-size: 0.95rem;
+    font-size: 0.96rem;
     text-shadow:
-      0 0 6px rgba($nerv-amber, 0.95),
-      0 0 12px rgba($nerv-red, 0.6);
-    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.12);
+      0 0 4px #ffbe2e,
+      0 0 10px rgba($nerv-amber, 0.95),
+      0 0 16px rgba($nerv-red, 0.75);
+    box-shadow:
+      inset 0 2px 3px rgba(255, 255, 255, 0.2),
+      inset 0 -3px 5px rgba(0, 0, 0, 0.85);
   }
 }
 
-// Rotating CD Now Playing
+// 1990s CD-ROM / VFD Audio Deck
 @keyframes spin-cd {
   from {
     transform: rotate(0deg);
@@ -127,15 +196,19 @@
 .cd-widget {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  padding: 0.2rem 0.55rem 0.2rem 0.25rem;
-  border: 1px solid $border-hard;
-  background: $bg-panel;
-  max-width: 240px;
+  gap: 0.45rem;
+  padding: 0.16rem 0.45rem 0.16rem 0.22rem;
+  background: $bg-vfd;
+  border-top: 2px solid $bevel-lo;
+  border-left: 2px solid $bevel-lo;
+  border-right: 1px solid $bevel-hi;
+  border-bottom: 1px solid $bevel-hi;
+  box-shadow: inset 0 0 10px rgba($eva-green, 0.14);
+  max-width: 235px;
 
   &__disc {
-    width: 2rem;
-    height: 2rem;
+    width: 1.95rem;
+    height: 1.95rem;
     border-radius: 50%;
     flex-shrink: 0;
     position: relative;
@@ -144,16 +217,16 @@
     background: conic-gradient(
       from 0deg,
       #1b1824,
-      #4a2880,
+      #5931a3,
       #1b1824,
-      #256d3b,
+      #278244,
       #1b1824,
-      #8b3b09,
+      #a84a10,
       #1b1824
     );
 
     &--spinning {
-      animation: spin-cd 5s linear infinite;
+      animation: spin-cd 4.2s linear infinite;
     }
 
     img {
@@ -166,10 +239,10 @@
     &::after {
       content: "";
       position: absolute;
-      inset: 38%;
+      inset: 37%;
       border-radius: 50%;
       background: $bg-void;
-      border: 1px solid rgba($ink-primary, 0.65);
+      border: 1px solid rgba($ink-primary, 0.75);
     }
   }
 
@@ -177,19 +250,21 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    line-height: 1.15;
+    line-height: 1.12;
   }
 
   &__status {
-    font-size: 0.6rem;
+    font-size: 0.58rem;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
     color: $nerv-amber;
   }
 
   &__title {
-    font-size: 0.76rem;
-    color: $ink-primary;
+    font-size: 0.72rem;
+    color: $eva-green;
+    text-shadow: 0 0 6px rgba($eva-green, 0.55);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -202,7 +277,7 @@
   width: 100%;
   max-width: $bp-lg;
   margin: 0 auto;
-  padding: 1.5rem 1rem 2.5rem;
+  padding: 1.15rem 0.9rem 2rem;
 
   &--fullbleed {
     max-width: none;
@@ -211,16 +286,43 @@
 }
 
 .hud-footer {
-  border-top: 2px solid $border-hard;
-  background: $bg-panel;
-  padding: 0.75rem 1rem;
+  border-top: 2px solid $nerv-amber;
+  background: $bg-chassis;
+  padding: 0.42rem 0.75rem;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: $nerv-gold;
+  text-transform: uppercase;
+}
+
+.hud-footer__meta {
   color: $ink-dim;
+}
+
+.hud-footer__cursor {
+  display: inline-block;
+  width: 0.52rem;
+  height: 0.78rem;
+  background: $eva-green;
+  vertical-align: -1px;
+  margin-left: 0.35rem;
+  animation: crt-blink 900ms steps(2, end) infinite;
+}
+
+@keyframes crt-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
 }
 
 // Katana cursor overlay
@@ -284,10 +386,10 @@
 
 @media (max-width: $bp-md) {
   .hud-header {
-    padding: 0.55rem 0.75rem;
+    padding: 0.35rem 0.45rem;
   }
 
   .cd-widget {
-    max-width: 185px;
+    max-width: 180px;
   }
 }
