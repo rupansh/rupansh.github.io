@@ -5,46 +5,63 @@ export interface SyncHarmonicsProps {
   syncRatio: number;
 }
 
-interface RibbonSpec {
-  stroke: string;
-  glow: string;
-  phaseOffset: number;
-  freqScale: number;
-  ampScale: number;
-  speed: number;
+interface TubeSpec {
+  hueR: number;
+  hueG: number;
+  hueB: number;
+  phaseSep: number;
+  ampOffset: number;
+  yOffset: number;
+  speedDelta: number;
 }
 
-const RIBBONS: RibbonSpec[] = [
+const TUBES: TubeSpec[] = [
+  // Crimson / Magenta
   {
-    stroke: "rgba(232, 54, 138, 0.72)",
-    glow: "rgba(210, 24, 98, 0.24)",
-    phaseOffset: 0.0,
-    freqScale: 1.0,
-    ampScale: 1.0,
-    speed: 1.05,
+    hueR: 228,
+    hueG: 34,
+    hueB: 108,
+    phaseSep: -1.18,
+    ampOffset: 1.05,
+    yOffset: -0.06,
+    speedDelta: 0.08,
   },
+  // Cobalt Blue
   {
-    stroke: "rgba(74, 136, 255, 0.74)",
-    glow: "rgba(38, 92, 235, 0.24)",
-    phaseOffset: 0.95,
-    freqScale: 1.06,
-    ampScale: 0.94,
-    speed: 0.92,
+    hueR: 52,
+    hueG: 108,
+    hueB: 245,
+    phaseSep: 0.0,
+    ampOffset: 0.96,
+    yOffset: 0.03,
+    speedDelta: 0.0,
   },
+  // Lime / Emerald Green
   {
-    stroke: "rgba(96, 238, 58, 0.76)",
-    glow: "rgba(62, 198, 28, 0.24)",
-    phaseOffset: 1.9,
-    freqScale: 0.96,
-    ampScale: 0.98,
-    speed: 1.15,
+    hueR: 84,
+    hueG: 222,
+    hueB: 42,
+    phaseSep: 1.12,
+    ampOffset: 1.0,
+    yOffset: 0.05,
+    speedDelta: -0.07,
   },
 ];
 
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
+}
+
 /**
- * Evangelion-inspired A10 neural harmonics synchronization display:
- * 3 overlapping additive-blended hexagonal-mesh sine ribbons framed by
- * red scientific calibration scales and a live tracking reticle.
+ * Evangelion-inspired synchronization display:
+ * Three 3D cylindrical hexagonal-mesh sine tubes (magenta, cobalt, lime) that
+ * slowly converge and overlay into a single luminous silver-white/cobalt tube,
+ * framed by red scientific calibration axes and a live tracking reticle.
  */
 export function SyncHarmonics(props: SyncHarmonicsProps) {
   let canvasRef: HTMLCanvasElement | undefined;
@@ -57,14 +74,14 @@ export function SyncHarmonics(props: SyncHarmonicsProps) {
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    let width = 260;
-    let height = 132;
+    let width = 280;
+    let height = 148;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect();
-      width = Math.max(180, Math.floor(rect.width));
-      height = Math.max(100, Math.floor(rect.height));
+      width = Math.max(200, Math.floor(rect.width));
+      height = Math.max(120, Math.floor(rect.height));
       dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
@@ -76,94 +93,156 @@ export function SyncHarmonics(props: SyncHarmonicsProps) {
     observer.observe(canvas);
 
     let rafId = 0;
-    let simTime = 0;
+    let waveTime = 0;
+    let cycleTime = 0;
     let lastNow = performance.now();
 
-    const drawRibbon = (
-      spec: RibbonSpec,
+    const CYCLE_DURATION = 16.0; // Slow hypnotic convergence -> locked unity -> gentle drift
+
+    const computeLock = (ct: number, roaring: boolean): number => {
+      if (roaring) return 0.96;
+      const u = (ct % CYCLE_DURATION) / CYCLE_DURATION;
+      // 0.00 -> 0.50: slowly overlay from separated tubes into one unified tube
+      if (u < 0.52) return smoothstep(0.04, 0.52, u);
+      // 0.52 -> 0.78: hold locked together as one silver/cobalt hex tube
+      if (u < 0.78) return 1.0;
+      // 0.78 -> 1.00: gently drift apart to begin the next synchronization pass
+      return 1.0 - smoothstep(0.78, 0.98, u);
+    };
+
+    const drawTube = (
+      spec: TubeSpec,
       t: number,
-      roaring: boolean,
+      lock: number,
       topPad: number,
       botPad: number,
+      axisX: number,
     ): number => {
       const plotH = height - topPad - botPad;
       const midY = topPad + plotH * 0.5;
-      const baseAmp = plotH * (roaring ? 0.34 : 0.27) * spec.ampScale;
-      const halfThick = Math.max(10, plotH * 0.16);
-      const phaseConverge = roaring ? 0.28 : 1.0;
-      const phase = t * spec.speed + spec.phaseOffset * phaseConverge;
-      const k = ((Math.PI * 2.15) / Math.max(width, 1)) * spec.freqScale;
+      const sep = 1 - lock;
 
-      const waveY = (x: number): number =>
-        midY +
-        Math.sin(x * k + phase) * baseAmp +
-        Math.sin(x * k * 2.0 - phase * 0.65) * (baseAmp * (roaring ? 0.2 : 0.08));
+      // Interpolate individual tube parameters toward one unified master wave as lock -> 1
+      const amp = plotH * 0.31 * lerp(spec.ampOffset, 1.0, lock);
+      const yBias = plotH * spec.yOffset * sep;
+      const phase = t * (0.95 + spec.speedDelta * sep) + spec.phaseSep * sep;
+      const k = (Math.PI * 2.05) / Math.max(width, 1);
+      const radius = Math.max(11, plotH * 0.165);
 
-      // 1. Soft translucent glowing ribbon body
-      ctx.beginPath();
-      const stepX = 6;
-      for (let x = 0; x <= width + stepX; x += stepX) {
-        const y = waveY(x) - halfThick;
-        if (x === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
+      const evalPoint = (x: number): { y: number; nx: number; ny: number } => {
+        const arg = x * k + phase;
+        const y = midY + yBias + Math.sin(arg) * amp;
+        const dydx = Math.cos(arg) * amp * k;
+        const invLen = 1 / Math.hypot(1, dydx);
+        // Unit normal perpendicular to curve so tube maintains constant cylindrical thickness
+        return { y, nx: -dydx * invLen, ny: invLen };
+      };
+
+      // Blend tube colors smoothly from RGB (magenta/blue/green) into luminous silver-white + cobalt spine
+      const bodyR = Math.round(lerp(spec.hueR, 92, lock));
+      const bodyG = Math.round(lerp(spec.hueG, 132, lock));
+      const bodyB = Math.round(lerp(spec.hueB, 255, lock));
+
+      const wireR = Math.round(lerp(Math.min(255, spec.hueR + 85), 236, lock));
+      const wireG = Math.round(lerp(Math.min(255, spec.hueG + 85), 244, lock));
+      const wireB = Math.round(lerp(Math.min(255, spec.hueB + 85), 255, lock));
+
+      // 1. Soft translucent colored cylindrical halo sheath
+      const sampleStep = 6;
+      const upper: Array<[number, number]> = [];
+      const lower: Array<[number, number]> = [];
+      const haloR = radius * 1.18;
+      for (let x = -14; x <= width + 14; x += sampleStep) {
+        const p = evalPoint(x);
+        upper.push([x + p.nx * -haloR, p.y + p.ny * -haloR]);
+        lower.push([x + p.nx * haloR, p.y + p.ny * haloR]);
       }
-      for (let x = width + stepX; x >= 0; x -= stepX) {
-        ctx.lineTo(x, waveY(x) + halfThick);
+
+      ctx.beginPath();
+      for (let i = 0; i < upper.length; i++) {
+        const pt = upper[i]!;
+        if (i === 0) ctx.moveTo(pt[0], pt[1]);
+        else ctx.lineTo(pt[0], pt[1]);
+      }
+      for (let i = lower.length - 1; i >= 0; i--) {
+        const pt = lower[i]!;
+        ctx.lineTo(pt[0], pt[1]);
       }
       ctx.closePath();
-      ctx.fillStyle = spec.glow;
+      const sheathAlpha = lerp(0.24, 0.14, lock);
+      ctx.fillStyle = `rgba(${bodyR}, ${bodyG}, ${bodyB}, ${sheathAlpha.toFixed(3)})`;
       ctx.fill();
 
-      // 2. Curved hexagonal honeycomb mesh mapped directly along the sine ribbon
-      const hexR = 3.8;
-      const colStep = hexR * 1.5;
-      const rowStep = hexR * 1.732;
-      const halfRows = Math.max(1, Math.floor((halfThick - hexR * 0.5) / rowStep));
+      // 2. Bright inner cylindrical spine core (gives the blue-tinted translucent core in Frame 2)
+      const coreR = radius * 0.56;
+      ctx.beginPath();
+      for (let x = -14; x <= width + 14; x += sampleStep) {
+        const p = evalPoint(x);
+        const cx = x + p.nx * -coreR;
+        const cy = p.y + p.ny * -coreR;
+        if (x === -14) ctx.moveTo(cx, cy);
+        else ctx.lineTo(cx, cy);
+      }
+      for (let x = width + 14; x >= -14; x -= sampleStep) {
+        const p = evalPoint(x);
+        ctx.lineTo(x + p.nx * coreR, p.y + p.ny * coreR);
+      }
+      ctx.closePath();
+      const coreAlpha = lerp(0.16, 0.18, lock);
+      ctx.fillStyle = `rgba(${bodyR}, ${bodyG}, ${bodyB}, ${coreAlpha.toFixed(3)})`;
+      ctx.fill();
+
+      // 3. True 3D cylindrical-projected hexagonal mesh wrapped around the tube
+      // Using cylindrical angle phi in [-0.46pi, +0.46pi], offset = R * sin(phi) creates
+      // authentic foreshortened hexagons near the top & bottom silhouettes of the tube!
+      const uStep = 5.4; // Longitudinal hex column spacing along X
+      const hexHalfU = uStep * 0.66;
+      const phiBands = 7; // Number of visible hex rows around front of cylinder
+      const phiMin = -Math.PI * 0.45;
+      const phiMax = Math.PI * 0.45;
+      const dPhi = (phiMax - phiMin) / phiBands;
+
+      const project = (x: number, phi: number): [number, number] => {
+        const p = evalPoint(x);
+        const radial = Math.sin(phi) * radius;
+        return [x + p.nx * radial, p.y + p.ny * radial];
+      };
 
       ctx.beginPath();
-      const cols = Math.ceil(width / colStep) + 2;
-      for (let col = -1; col < cols; col++) {
-        const cx = col * colStep;
-        const yOffsetCol = (col & 1) === 0 ? 0 : rowStep * 0.5;
-        const centerWave = waveY(cx);
-        const centerWaveNext = waveY(cx + hexR);
-        const centerWaveHalf = waveY(cx + hexR * 0.5);
-        const centerWavePrev = waveY(cx - hexR * 0.5);
+      const totalCols = Math.ceil((width + 24) / uStep);
+      for (let col = -1; col <= totalCols; col++) {
+        const cx = col * uStep - 8;
+        const phiShift = (col & 1) === 0 ? 0 : dPhi * 0.5;
 
-        for (let row = -halfRows; row <= halfRows; row++) {
-          const v = row * rowStep + yOffsetCol;
-          if (Math.abs(v) > halfThick - 1.5) continue;
+        for (let b = 0; b < phiBands; b++) {
+          const phiCenter = phiMin + (b + 0.5) * dPhi + phiShift;
+          const phiTop = phiCenter - dPhi * 0.5;
+          const phiBot = phiCenter + dPhi * 0.5;
+          if (phiTop < -Math.PI * 0.49 || phiBot > Math.PI * 0.49) continue;
 
-          // Flat-top hex 6 vertices curved by the local wave height
-          const x0 = cx - hexR;
-          const y0 = waveY(x0) + v;
-          const x1 = cx - hexR * 0.5;
-          const y1 = centerWavePrev + v - rowStep * 0.5;
-          const x2 = cx + hexR * 0.5;
-          const y2 = centerWaveHalf + v - rowStep * 0.5;
-          const x3 = cx + hexR;
-          const y3 = centerWaveNext + v;
-          const y4 = centerWaveHalf + v + rowStep * 0.5;
-          const y5 = centerWavePrev + v + rowStep * 0.5;
+          const p0 = project(cx - hexHalfU, phiCenter);
+          const p1 = project(cx - hexHalfU * 0.5, phiTop);
+          const p2 = project(cx + hexHalfU * 0.5, phiTop);
+          const p3 = project(cx + hexHalfU, phiCenter);
+          const p4 = project(cx + hexHalfU * 0.5, phiBot);
+          const p5 = project(cx - hexHalfU * 0.5, phiBot);
 
-          // Draw 4 edges per cell (minimizes redundant strokes while keeping full honeycomb)
-          ctx.moveTo(x0, y0);
-          ctx.lineTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.lineTo(x3, y3);
-          ctx.lineTo(x2, y4);
-          ctx.lineTo(x1, y5);
-          ctx.lineTo(x0, y0);
-
-          // Tiny subtle node highlight implied by crisp center alignment
-          void centerWave;
+          ctx.moveTo(p0[0], p0[1]);
+          ctx.lineTo(p1[0], p1[1]);
+          ctx.lineTo(p2[0], p2[1]);
+          ctx.lineTo(p3[0], p3[1]);
+          ctx.lineTo(p4[0], p4[1]);
+          ctx.lineTo(p5[0], p5[1]);
+          ctx.lineTo(p0[0], p0[1]);
         }
       }
-      ctx.strokeStyle = spec.stroke;
-      ctx.lineWidth = 0.75;
+
+      const wireAlpha = lerp(0.68, 0.42, lock);
+      ctx.strokeStyle = `rgba(${wireR}, ${wireG}, ${wireB}, ${wireAlpha.toFixed(3)})`;
+      ctx.lineWidth = lerp(0.7, 0.85, lock);
       ctx.stroke();
 
-      return waveY(26);
+      return evalPoint(axisX).y;
     };
 
     const drawFrame = (now: number) => {
@@ -172,111 +251,131 @@ export function SyncHarmonics(props: SyncHarmonicsProps) {
 
       const roaring = props.roaring;
       if (!reducedMotion) {
-        simTime += dt * (roaring ? 3.2 : 1.15);
+        waveTime += dt * (roaring ? 2.6 : 0.85);
+        cycleTime += dt;
       }
 
+      const lock = computeLock(cycleTime, roaring);
       const topPad = 14;
       const botPad = 18;
+      const axisX = 28;
 
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.globalCompositeOperation = "source-over";
-      ctx.fillStyle = "#020204";
+      ctx.fillStyle = "#010103";
       ctx.fillRect(0, 0, width, height);
 
-      // Top harmonic pulse tick strip
-      ctx.fillStyle = "#050508";
-      ctx.fillRect(0, 0, width, topPad - 2);
-      const tickColors = ["#39ff14", "#4a88ff", "#e8368a", "#ff6a00"];
-      const tickSpacing = 14;
-      for (let x = 6, idx = 0; x < width - 4; x += tickSpacing, idx++) {
-        const pulse = Math.sin(simTime * 2.4 + idx * 0.7);
-        ctx.fillStyle = tickColors[idx % tickColors.length]!;
-        ctx.globalAlpha = 0.35 + (pulse * 0.5 + 0.5) * 0.55;
-        ctx.fillRect(x, 3, 1.5, 6);
-        ctx.fillRect(x + 3.5, 3, 1, 6);
+      // Top RGB harmonic tick strip (alternating tall/short green, blue, red hairlines)
+      const tickPalette = ["#2ee634", "#2858ff", "#e02028"];
+      for (let x = 5, idx = 0; x < width - 4; x += 7, idx++) {
+        const color = tickPalette[idx % tickPalette.length]!;
+        const tall = idx % 3 === 0 ? 9 : 5;
+        const pulse = 0.45 + 0.5 * (Math.sin(waveTime * 2.1 + idx * 0.55) * 0.5 + 0.5);
+        ctx.fillStyle = color;
+        ctx.globalAlpha = pulse;
+        ctx.fillRect(x, 11 - tall, 1.25, tall);
       }
       ctx.globalAlpha = 1;
 
-      // Top & bottom red calibration hairlines
-      ctx.strokeStyle = "rgba(225, 36, 36, 0.55)";
+      // Double red horizontal calibration rails (top & bottom)
+      ctx.strokeStyle = "rgba(218, 28, 28, 0.72)";
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(0, topPad - 1.5);
-      ctx.lineTo(width, topPad - 1.5);
+      ctx.moveTo(0, topPad - 2.5);
+      ctx.lineTo(width, topPad - 2.5);
+      ctx.moveTo(0, topPad - 0.5);
+      ctx.lineTo(width, topPad - 0.5);
       ctx.moveTo(0, height - botPad + 0.5);
       ctx.lineTo(width, height - botPad + 0.5);
+      ctx.moveTo(0, height - botPad + 2.5);
+      ctx.lineTo(width, height - botPad + 2.5);
       ctx.stroke();
 
-      // Additive CRT phosphor ribbons
+      // Additive 3D cylindrical hex-mesh tubes (RGB -> merges into glowing white/cobalt single tube!)
       ctx.globalCompositeOperation = "lighter";
-      let trackY = height * 0.5;
-      for (let i = 0; i < RIBBONS.length; i++) {
-        const yVal = drawRibbon(RIBBONS[i]!, simTime, roaring, topPad, botPad);
-        if (i === 0) trackY = yVal;
+      let avgY = height * 0.5;
+      for (let i = 0; i < TUBES.length; i++) {
+        const yVal = drawTube(TUBES[i]!, waveTime, lock, topPad, botPad, axisX);
+        avgY = i === 0 ? yVal : (avgY * i + yVal) / (i + 1);
       }
 
-      // Red scientific axis overlay + live pointer reticle on left
+      // Red scientific calibration axes + tracking reticle overlay
       ctx.globalCompositeOperation = "source-over";
-      const axisX = 24;
-      ctx.strokeStyle = "rgba(235, 42, 34, 0.72)";
+      const plotH = height - topPad - botPad;
+      const midY = topPad + plotH * 0.5;
+
+      // Double vertical red axis
+      ctx.strokeStyle = "rgba(225, 34, 28, 0.76)";
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(axisX, topPad);
-      ctx.lineTo(axisX, height - botPad);
+      ctx.moveTo(axisX, topPad - 2);
+      ctx.lineTo(axisX, height - botPad + 2);
+      ctx.moveTo(axisX + 4, topPad - 2);
+      ctx.lineTo(axisX + 4, height - botPad + 2);
       ctx.stroke();
 
-      // Vertical scale ticks
-      const vTicks = 6;
-      const plotH = height - topPad - botPad;
-      ctx.fillStyle = "rgba(235, 58, 42, 0.85)";
+      // Vertical numeric ticks (+6.0 .. +0.0 .. -6.0)
+      const vLabels = ["+6.0", "+4.0", "+2.0", "+0.0", "-2.0", "-4.0", "-6.0"];
       ctx.font = "7px ui-monospace, monospace";
+      ctx.fillStyle = "rgba(235, 52, 36, 0.92)";
       ctx.textAlign = "left";
-      for (let i = 0; i <= vTicks; i++) {
-        const ty = topPad + (i / vTicks) * plotH;
+      for (let i = 0; i < vLabels.length; i++) {
+        const ty = topPad + (i / (vLabels.length - 1)) * plotH;
         ctx.beginPath();
-        ctx.moveTo(axisX - 3, ty);
-        ctx.lineTo(axisX + 3, ty);
+        ctx.moveTo(axisX - 4, ty);
+        ctx.lineTo(axisX + 6, ty);
         ctx.stroke();
+        ctx.fillText(vLabels[i]!, axisX + 8, ty + 2.5);
       }
 
-      // Tracking reticle box + glowing orange pointer triangle
-      const boxY = Math.max(topPad + 10, Math.min(height - botPad - 10, trackY));
-      ctx.strokeStyle = "rgba(235, 42, 34, 0.85)";
-      ctx.strokeRect(axisX - 14, boxY - 10, 22, 20);
-      ctx.fillStyle = "#ff7300";
+      // Reticle box + orange pointer smoothly locks onto +0.0 as tubes merge into one!
+      const reticleY = lerp(
+        Math.max(topPad + 12, Math.min(height - botPad - 12, avgY)),
+        midY,
+        lock * 0.85,
+      );
+      ctx.strokeStyle = "rgba(235, 36, 28, 0.88)";
+      ctx.strokeRect(axisX - 16, reticleY - 12, 22, 24);
+      ctx.fillStyle = "#ff6a00";
       ctx.beginPath();
-      ctx.moveTo(axisX - 11, boxY - 3);
-      ctx.lineTo(axisX - 6, boxY);
-      ctx.lineTo(axisX - 11, boxY + 3);
+      ctx.moveTo(axisX - 13, reticleY - 3.5);
+      ctx.lineTo(axisX - 8, reticleY);
+      ctx.lineTo(axisX - 13, reticleY + 3.5);
       ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = "#ff6a00";
       ctx.beginPath();
-      ctx.moveTo(axisX - 5, boxY);
-      ctx.lineTo(axisX + 6, boxY);
-      ctx.strokeStyle = "#ff7300";
+      ctx.moveTo(axisX - 7, reticleY);
+      ctx.lineTo(axisX + 4, reticleY);
       ctx.stroke();
 
-      // Bottom horizontal axis ticks & numbers (-50 .. +0.0 .. +50)
-      const labels = ["-50", "-30", "-10", "+0.0", "+10", "+30", "+50"];
+      // Bottom horizontal T-ticks & scale (-50 .. +0.0 .. +50)
+      const hLabels = ["-50", "-30", "-10", "+0.0", "+10", "+30", "+50"];
       ctx.textAlign = "center";
-      ctx.fillStyle = "rgba(235, 58, 42, 0.9)";
-      ctx.strokeStyle = "rgba(235, 42, 34, 0.7)";
-      for (let i = 0; i < labels.length; i++) {
-        const lx = 22 + (i / (labels.length - 1)) * (width - 36);
+      ctx.fillStyle = "rgba(235, 52, 36, 0.9)";
+      ctx.strokeStyle = "rgba(225, 34, 28, 0.78)";
+      for (let i = 0; i < hLabels.length; i++) {
+        const lx = 26 + (i / (hLabels.length - 1)) * (width - 42);
         ctx.beginPath();
-        ctx.moveTo(lx, height - botPad);
-        ctx.lineTo(lx, height - botPad + 4);
+        ctx.moveTo(lx - 3, height - botPad + 4.5);
+        ctx.lineTo(lx + 3, height - botPad + 4.5);
+        ctx.moveTo(lx, height - botPad + 4.5);
+        ctx.lineTo(lx, height - botPad + 8.5);
         ctx.stroke();
-        ctx.fillText(labels[i]!, lx, height - 4);
+        ctx.fillText(hLabels[i]!, lx, height - 2);
       }
 
-      // Bottom amber telemetry readout bar
+      // Bottom-right amber Evangelion-style dual caption
       ctx.textAlign = "right";
-      ctx.fillStyle = roaring ? "#ff3b2e" : "#ffb833";
-      ctx.font = "700 8px ui-monospace, monospace";
-      const statusText = roaring
-        ? `| SYNC OVERDRIVE : ${props.syncRatio.toFixed(1)}% |`
-        : `| HARMONICS LINK : ${props.syncRatio.toFixed(1)}% |`;
-      ctx.fillText(statusText, width - 6, height - botPad - 4);
+      ctx.font = "700 7.5px ui-monospace, monospace";
+      ctx.fillStyle = roaring ? "#ff4030" : "#e59e30";
+      const displayPct = roaring ? props.syncRatio : lerp(74.2, 99.8, lock);
+      ctx.fillText(`| SUBJECT : RUPANSH SEKAR // EVA-01 |`, width - 6, height - botPad - 13);
+      ctx.fillText(
+        `| HARMONICS LINKUP : SYNC ${displayPct.toFixed(1)}% |`,
+        width - 6,
+        height - botPad - 4,
+      );
 
       if (!reducedMotion) {
         rafId = window.requestAnimationFrame(drawFrame);

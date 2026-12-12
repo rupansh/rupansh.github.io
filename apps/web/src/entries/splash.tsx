@@ -244,5 +244,11 @@ function SplashApp() {
 
 const root = document.getElementById("app");
 if (root) {
-  render(() => <SplashApp />, root);
+  const dispose = render(() => <SplashApp />, root);
+  if (import.meta.hot) {
+    import.meta.hot.dispose(() => {
+      dispose();
+      root.innerHTML = "";
+    });
+  }
 }
