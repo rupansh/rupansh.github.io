@@ -37,7 +37,7 @@ interface WireCut {
 }
 
 const INTERACTIVE_SELECTOR =
-  'a, button, input, select, textarea, [role="button"], .crt-win__bar, .skill-chip';
+  'a, button, input, select, textarea, summary, label, [role="button"], .crt-win__bar';
 
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
@@ -555,6 +555,13 @@ export function KatanaCursor() {
       setSlashDir(swing);
       if (slashTimer !== undefined) window.clearTimeout(slashTimer);
       slashTimer = window.setTimeout(() => setSlashDir(0), 145);
+
+      const overInteractive = Boolean(
+        (e.target as HTMLElement | null)?.closest(INTERACTIVE_SELECTOR),
+      );
+      if (overInteractive) {
+        return;
+      }
 
       const cut = createWireCut(e.clientX, e.clientY, combo, now);
       cuts.push(cut);
