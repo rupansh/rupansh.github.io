@@ -41,5 +41,6 @@
 
   scripts = {
     "check-all".exec = "pnpm run check";
+    "cf".exec = "pnpm exec cf \"$@\"";
   };
 }

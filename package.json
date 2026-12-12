@@ -10,6 +10,7 @@
   "scripts": {
     "dev:web": "pnpm --filter @portfolio/web dev",
     "dev:worker": "pnpm --filter @portfolio/worker dev",
+    "cf": "cf",
     "build": "pnpm -r build",
     "build:web": "pnpm --filter @portfolio/web build",
     "build:worker": "pnpm --filter @portfolio/worker build",
@@ -22,6 +23,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.22.0",
+    "cf": "^1.1.0",
     "eslint": "^9.22.0",
     "eslint-config-prettier": "^10.1.1",
     "eslint-plugin-solid": "^0.14.5",
