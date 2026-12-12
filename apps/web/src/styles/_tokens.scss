@@ -1,0 +1,29 @@
+// NERV / Unit-01 80s-90s Industrial CRT Palette
+$bg-void: #050507;
+$bg-panel: #0c0c11;
+$bg-panel-alt: #13121c;
+
+$nerv-amber: #ff6a00;
+$nerv-gold: #ffb000;
+$nerv-red: #e6192e;
+$eva-purple: #6b2cf5;
+$eva-green: #39ff14;
+
+$ink-primary: #f2ece1;
+$ink-dim: #9c9487;
+$border-hard: #2f2a24;
+$border-active: $nerv-amber;
+
+$font-mono: "IBM Plex Mono", "JetBrains Mono", "Courier New", ui-monospace, monospace;
+$font-display: "Impact", "Arial Narrow", "Helvetica Neue", ui-sans-serif, sans-serif;
+
+$bp-sm: 640px;
+$bp-md: 920px;
+$bp-lg: 1200px;
+
+$z-scene: 1;
+$z-content: 10;
+$z-hud: 40;
+$z-scanlines: 70;
+$z-cursor: 90;
+$z-loader: 100;

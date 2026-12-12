@@ -1,0 +1,33 @@
+{
+  "name": "rupansh-portfolio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.9.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "dev:web": "pnpm --filter @portfolio/web dev",
+    "dev:worker": "pnpm --filter @portfolio/worker dev",
+    "build": "pnpm -r build",
+    "build:web": "pnpm --filter @portfolio/web build",
+    "build:worker": "pnpm --filter @portfolio/worker build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint --max-warnings=0 .",
+    "lint:fix": "eslint --fix .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "pnpm run format:check && pnpm run lint && pnpm run typecheck && pnpm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.22.0",
+    "eslint": "^9.22.0",
+    "eslint-config-prettier": "^10.1.1",
+    "eslint-plugin-solid": "^0.14.5",
+    "globals": "^16.0.0",
+    "prettier": "^3.5.3",
+    "typescript": "^5.8.2",
+    "typescript-eslint": "^8.26.1"
+  }
+}

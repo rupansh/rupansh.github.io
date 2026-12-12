@@ -1,0 +1,9 @@
+dist/
+node_modules/
+.devenv/
+.wrangler/
+pnpm-lock.yaml
+devenv.lock
+*.min.js
+*.swp
+*.swo

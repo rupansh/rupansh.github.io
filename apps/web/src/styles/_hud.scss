@@ -1,0 +1,293 @@
+@use "./tokens" as *;
+
+.hud-layout {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  position: relative;
+}
+
+.hud-header {
+  position: sticky;
+  top: 0;
+  z-index: $z-hud;
+  background: rgba($bg-void, 0.92);
+  border-bottom: 2px solid $nerv-amber;
+  padding: 0.65rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+}
+
+.hud-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  font-family: $font-display;
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
+  color: $nerv-amber;
+  text-transform: uppercase;
+
+  small {
+    font-family: $font-mono;
+    font-size: 0.7rem;
+    color: $eva-green;
+    border: 1px solid $eva-green;
+    padding: 0.05rem 0.35rem;
+  }
+}
+
+.hud-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+
+  a {
+    padding: 0.3rem 0.65rem;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    border: 1px solid $border-hard;
+    color: $ink-primary;
+    background: $bg-panel;
+
+    &:hover {
+      border-color: $nerv-amber;
+      color: $nerv-gold;
+    }
+
+    &[aria-current="page"] {
+      border-color: $eva-green;
+      color: $bg-void;
+      background: $eva-green;
+      font-weight: 700;
+    }
+  }
+}
+
+.hud-telemetry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+// Vacuum / Nixie Tube Visitor Counter
+.vacuum-counter {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.5rem;
+  background: #080605;
+  border: 1px solid $border-hard;
+
+  &__label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    color: $ink-dim;
+    letter-spacing: 0.08em;
+  }
+
+  &__tubes {
+    display: inline-flex;
+    gap: 0.2rem;
+  }
+
+  &__tube {
+    width: 1.35rem;
+    height: 1.85rem;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 50% 45%, rgba($nerv-amber, 0.32), #120905 75%);
+    border: 1px solid rgba($nerv-gold, 0.45);
+    border-radius: 0.45rem 0.45rem 0.1rem 0.1rem;
+    color: #ff9a2e;
+    font-weight: 700;
+    font-size: 0.95rem;
+    text-shadow:
+      0 0 6px rgba($nerv-amber, 0.95),
+      0 0 12px rgba($nerv-red, 0.6);
+    box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.12);
+  }
+}
+
+// Rotating CD Now Playing
+@keyframes spin-cd {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cd-widget {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.2rem 0.55rem 0.2rem 0.25rem;
+  border: 1px solid $border-hard;
+  background: $bg-panel;
+  max-width: 240px;
+
+  &__disc {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    flex-shrink: 0;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid $nerv-gold;
+    background: conic-gradient(
+      from 0deg,
+      #1b1824,
+      #4a2880,
+      #1b1824,
+      #256d3b,
+      #1b1824,
+      #8b3b09,
+      #1b1824
+    );
+
+    &--spinning {
+      animation: spin-cd 5s linear infinite;
+    }
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 38%;
+      border-radius: 50%;
+      background: $bg-void;
+      border: 1px solid rgba($ink-primary, 0.65);
+    }
+  }
+
+  &__meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+
+  &__status {
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: $nerv-amber;
+  }
+
+  &__title {
+    font-size: 0.76rem;
+    color: $ink-primary;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+.hud-main {
+  position: relative;
+  z-index: $z-content;
+  width: 100%;
+  max-width: $bp-lg;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 2.5rem;
+
+  &--fullbleed {
+    max-width: none;
+    padding: 0;
+  }
+}
+
+.hud-footer {
+  border-top: 2px solid $border-hard;
+  background: $bg-panel;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+  color: $ink-dim;
+}
+
+// Katana cursor overlay
+.katana-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  z-index: $z-cursor;
+  transform: translate3d(-100px, -100px, 0);
+  will-change: transform;
+
+  &__blade {
+    width: 34px;
+    height: 34px;
+    filter: drop-shadow(0 0 6px rgba($eva-green, 0.85));
+    transition: transform 80ms ease-out;
+  }
+
+  &--slashing &__blade {
+    transform: rotate(-38deg) scale(1.15);
+    filter: drop-shadow(0 0 10px rgba($nerv-amber, 0.95));
+  }
+}
+
+.wire-slash {
+  position: fixed;
+  pointer-events: none;
+  z-index: $z-cursor - 1;
+  width: 120px;
+  height: 22px;
+  transform-origin: center;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      $nerv-amber 0 6px,
+      transparent 6px 10px,
+      $eva-green 10px 14px,
+      transparent 14px 18px
+    ),
+    #09090d;
+  border-top: 1px solid $eva-green;
+  border-bottom: 1px solid $nerv-red;
+  box-shadow: 0 0 14px rgba($eva-green, 0.65);
+  animation: wire-heal 550ms ease-out forwards;
+}
+
+@keyframes wire-heal {
+  0% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0);
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    clip-path: inset(50% 0 50% 0);
+  }
+}
+
+@media (max-width: $bp-md) {
+  .hud-header {
+    padding: 0.55rem 0.75rem;
+  }
+
+  .cd-widget {
+    max-width: 185px;
+  }
+}

@@ -1,0 +1,31 @@
+# Devenv
+.devenv*
+devenv.local.nix
+devenv.local.yaml
+
+# direnv
+.direnv
+
+# pre-commit / git-hooks
+.pre-commit-config.yaml
+
+# Node / pnpm
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.vite/
+*.tsbuildinfo
+
+# Cloudflare Wrangler
+.wrangler/
+.dev.vars
+
+# Logs, editors & OS
+*.log
+*.swp
+*.swo
+.DS_Store
+Thumbs.db

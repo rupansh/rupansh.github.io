@@ -1,0 +1,178 @@
+@use "./tokens" as *;
+
+.page-header {
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 2px solid $border-hard;
+
+  h1 {
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    color: $nerv-amber;
+  }
+
+  p {
+    margin: 0.5rem 0 0;
+    color: $ink-dim;
+  }
+}
+
+.skills-stage {
+  height: 190px;
+  margin-bottom: 1.5rem;
+  padding: 0.5rem;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 0.4rem;
+
+  &__bar {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    color: $eva-green;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  &__canvas {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+}
+
+.skill-sections {
+  display: grid;
+  gap: 1rem;
+}
+
+.skill-section {
+  padding: 0.9rem 1rem;
+
+  &__toggle {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: transparent;
+    border: 0;
+    color: $ink-primary;
+    font: inherit;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    padding: 0;
+
+    span:first-child {
+      color: $nerv-gold;
+    }
+  }
+
+  &__grid {
+    margin-top: 0.9rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 0.65rem;
+  }
+}
+
+.skill-chip {
+  text-align: left;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid $border-hard;
+  background: $bg-panel-alt;
+  color: $ink-primary;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover,
+  &[data-active="true"] {
+    border-color: $eva-green;
+    box-shadow: inset 3px 0 0 $eva-green;
+  }
+
+  &__name {
+    display: block;
+    font-weight: 700;
+  }
+
+  &__note {
+    display: block;
+    margin-top: 0.25rem;
+    font-size: 0.74rem;
+    color: $ink-dim;
+  }
+}
+
+.dossier-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.dossier-card {
+  padding: 1.1rem;
+
+  h2 {
+    margin: 0 0 0.5rem;
+    font-size: 1.15rem;
+    color: $nerv-gold;
+  }
+
+  p {
+    margin: 0.4rem 0;
+    color: $ink-dim;
+    font-size: 0.88rem;
+  }
+}
+
+.blog-list {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.blog-article {
+  padding: 1.25rem;
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  pre {
+    overflow-x: auto;
+    padding: 0.85rem;
+    background: $bg-void;
+    border: 1px solid $border-hard;
+  }
+}
+
+.contact-links {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.85rem;
+
+  a {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1rem;
+    border: 1px solid $border-hard;
+    background: $bg-panel;
+
+    &:hover {
+      border-color: $eva-green;
+    }
+
+    strong {
+      color: $nerv-amber;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    span {
+      color: $ink-dim;
+      font-size: 0.82rem;
+    }
+  }
+}

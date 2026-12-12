@@ -1,0 +1,141 @@
+@use "./tokens" as *;
+
+@view-transition {
+  navigation: auto;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: $bg-void;
+  color: $ink-primary;
+  font-family: $font-mono;
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+a {
+  color: $nerv-gold;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    color: $eva-green;
+  }
+}
+
+:focus-visible {
+  outline: 2px solid $eva-green;
+  outline-offset: 2px;
+}
+
+// Subtle CRT phosphor scanlines across the viewport
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: $z-scanlines;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0.025) 0,
+    rgba(255, 255, 255, 0.025) 1px,
+    transparent 1px,
+    transparent 3px
+  );
+}
+
+.magi-frame {
+  background: $bg-panel;
+  border: 2px solid $border-hard;
+  box-shadow: inset 0 0 0 1px rgba($nerv-amber, 0.25);
+  position: relative;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: -2px;
+    width: 14px;
+    height: 14px;
+    border-top: 2px solid $nerv-amber;
+    border-left: 2px solid $nerv-amber;
+    pointer-events: none;
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 14px;
+    height: 14px;
+    border-right: 2px solid $eva-green;
+    border-bottom: 2px solid $eva-green;
+    pointer-events: none;
+  }
+}
+
+.display-title {
+  font-family: $font-display;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  line-height: 0.95;
+  margin: 0;
+}
+
+.badge-authorship {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: 1px solid currentColor;
+
+  &[data-authorship="human"] {
+    color: $eva-green;
+    background: rgba($eva-green, 0.1);
+  }
+
+  &[data-authorship="vibe"] {
+    color: $eva-purple;
+    background: rgba($eva-purple, 0.16);
+  }
+
+  &[data-authorship="mixed"] {
+    color: $nerv-gold;
+    background: rgba($nerv-gold, 0.12);
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

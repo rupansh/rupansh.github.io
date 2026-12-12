@@ -1,0 +1,20 @@
+name = "rupansh-portfolio-worker"
+main = "src/index.ts"
+compatibility_date = "2025-03-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+ALLOWED_ORIGINS = "https://rupansh.github.io,http://localhost:5173,http://127.0.0.1:5173"
+HASHNODE_HOST = "rupansh.hashnode.dev"
+
+[[durable_objects.bindings]]
+name = "VISITOR_COUNTER"
+class_name = "VisitorCounterDO"
+
+[[durable_objects.bindings]]
+name = "SPOTIFY_NOW_PLAYING"
+class_name = "SpotifyNowPlayingDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["VisitorCounterDO", "SpotifyNowPlayingDO"]
