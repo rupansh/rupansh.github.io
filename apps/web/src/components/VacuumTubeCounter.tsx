@@ -81,9 +81,9 @@ export function VacuumTubeCounter() {
             />
           </pattern>
 
-          <filter id="nixie-glow" x="-45%" y="-45%" width="190%" height="190%">
-            <feGaussianBlur stdDeviation="1.6" result="blur1" />
-            <feGaussianBlur stdDeviation="3.4" result="blur2" />
+          <filter id="nixie-glow" x="-40%" y="-40%" width="180%" height="180%">
+            <feGaussianBlur stdDeviation="0.9" result="blur1" />
+            <feGaussianBlur stdDeviation="2.0" result="blur2" />
             <feMerge>
               <feMergeNode in="blur2" />
               <feMergeNode in="blur1" />
@@ -92,80 +92,86 @@ export function VacuumTubeCounter() {
           </filter>
 
           <clipPath id="nixie-bulb-clip">
-            <path d="M5 18 C5 8 11 5 19 5 C27 5 33 8 33 18 L33 52 L5 52 Z" />
+            <path d="M5 15.5 C5 7 11 4.2 19 4.2 C27 4.2 33 7 33 15.5 L33 46 L5 46 Z" />
           </clipPath>
         </defs>
       </svg>
 
       <span class="vacuum-counter__plate">
         <span class="vacuum-counter__label">VISITORS</span>
-        <span class="vacuum-counter__sub">IN-14 · 170V</span>
+        <span class="vacuum-counter__sub">IN-14</span>
       </span>
 
       <div class="vacuum-counter__tubes" aria-hidden="true">
         <For each={formatDigits(total())}>
           {(digit, idx) => (
             <span class="nixie-tube" style={{ "--tube-i": idx() }}>
-              <svg class="nixie-tube__svg" viewBox="0 0 38 64" fill="none">
+              <svg class="nixie-tube__svg" viewBox="0 0 38 56" fill="none">
                 {/* Glass exhaust evacuation tip at crown */}
                 <path
-                  d="M16.5 6 C16.5 2.5 17.8 1 19 1 C20.2 1 21.5 2.5 21.5 6"
+                  d="M16.5 5 C16.5 2 17.8 0.8 19 0.8 C20.2 0.8 21.5 2 21.5 5"
                   fill="rgba(255,235,215,0.22)"
                   stroke="rgba(255,220,185,0.58)"
                   stroke-width="0.9"
                 />
 
                 {/* Dark vacuum chamber interior */}
-                <path d="M5 18 C5 8 11 5 19 5 C27 5 33 8 33 18 L33 52 L5 52 Z" fill="#0b0503" />
+                <path
+                  d="M5 15.5 C5 7 11 4.2 19 4.2 C27 4.2 33 7 33 15.5 L33 46 L5 46 Z"
+                  fill="#0b0503"
+                />
 
                 <g clip-path="url(#nixie-bulb-clip)">
                   {/* Neon-orange gas discharge plasma + violet mercury base halo */}
-                  <rect x="4" y="5" width="30" height="48" fill="url(#nixie-plasma)" />
-                  <rect x="4" y="5" width="30" height="48" fill="url(#nixie-mercury)" />
+                  <rect x="4" y="4" width="30" height="43" fill="url(#nixie-plasma)" />
+                  <rect x="4" y="4" width="30" height="43" fill="url(#nixie-mercury)" />
 
                   {/* Internal ceramic top & bottom insulator wafers */}
                   <rect
                     x="8.5"
-                    y="12.5"
+                    y="10.2"
                     width="21"
-                    height="2.4"
-                    rx="1"
+                    height="2.1"
+                    rx="0.8"
                     fill="#3a2f29"
                     stroke="#635347"
                     stroke-width="0.4"
                   />
                   <rect
                     x="8.5"
-                    y="47.5"
+                    y="42"
                     width="21"
-                    height="2.8"
-                    rx="1"
+                    height="2.3"
+                    rx="0.8"
                     fill="#3a2f29"
                     stroke="#635347"
                     stroke-width="0.4"
                   />
 
                   {/* Left & right vertical steel cathode support rods */}
-                  <line x1="10.2" y1="13" x2="10.2" y2="52" stroke="#47382e" stroke-width="1.1" />
-                  <line x1="27.8" y1="13" x2="27.8" y2="52" stroke="#47382e" stroke-width="1.1" />
+                  <line x1="10.2" y1="11" x2="10.2" y2="46" stroke="#47382e" stroke-width="1.1" />
+                  <line x1="27.8" y1="11" x2="27.8" y2="46" stroke="#47382e" stroke-width="1.1" />
 
                   {/* Ghosted unlit stacked cathode wire digits behind active digit */}
-                  <text x="19.5" y="39.5" text-anchor="middle" class="nixie-svg-ghost">
+                  <text x="19.5" y="35.8" text-anchor="middle" class="nixie-svg-ghost">
                     0
                   </text>
                   <text
                     x="18.6"
-                    y="38.8"
+                    y="35.1"
                     text-anchor="middle"
                     class="nixie-svg-ghost nixie-svg-ghost--front"
                   >
                     8
                   </text>
 
+                  {/* Hexagonal anode wire mesh cage */}
+                  <rect x="7" y="12.5" width="24" height="30" fill="url(#nixie-hex-mesh)" />
+
                   {/* Active glowing neon-orange cathode wire filament */}
                   <text
                     x="19"
-                    y="39"
+                    y="35.5"
                     text-anchor="middle"
                     filter="url(#nixie-glow)"
                     class="nixie-svg-digit"
@@ -173,22 +179,19 @@ export function VacuumTubeCounter() {
                     {digit}
                   </text>
 
-                  {/* Hexagonal anode wire mesh cage across front of digit stack */}
-                  <rect x="7" y="14.5" width="24" height="33.5" fill="url(#nixie-hex-mesh)" />
-
                   {/* 3D cylindrical glass shading & curved specular highlight streak */}
-                  <rect x="4" y="5" width="30" height="48" fill="url(#nixie-glass-body)" />
+                  <rect x="4" y="4" width="30" height="43" fill="url(#nixie-glass-body)" />
                   <path
-                    d="M8.5 16 C8.5 10.5 11.5 8.2 14.5 7.5"
+                    d="M8.5 14 C8.5 9.2 11.5 7.2 14.5 6.6"
                     stroke="rgba(255,255,255,0.55)"
                     stroke-width="1.2"
                     stroke-linecap="round"
                   />
                   <line
                     x1="8.2"
-                    y1="17"
+                    y1="15"
                     x2="8.2"
-                    y2="49"
+                    y2="43.5"
                     stroke="rgba(255,255,255,0.28)"
                     stroke-width="1.3"
                     stroke-linecap="round"
@@ -197,7 +200,7 @@ export function VacuumTubeCounter() {
 
                 {/* Glass cylinder rim outline */}
                 <path
-                  d="M5 18 C5 8 11 5 19 5 C27 5 33 8 33 18 L33 52 L5 52 Z"
+                  d="M5 15.5 C5 7 11 4.2 19 4.2 C27 4.2 33 7 33 15.5 L33 46 L5 46 Z"
                   fill="none"
                   stroke="rgba(255,212,172,0.52)"
                   stroke-width="0.95"
@@ -206,9 +209,9 @@ export function VacuumTubeCounter() {
                 {/* Bakelite / machined metallic collar base */}
                 <rect
                   x="3.5"
-                  y="51.5"
+                  y="45.5"
                   width="31"
-                  height="6"
+                  height="5"
                   rx="1"
                   fill="url(#nixie-socket-grad)"
                   stroke="#080504"
@@ -216,19 +219,19 @@ export function VacuumTubeCounter() {
                 />
                 <line
                   x1="5"
-                  y1="53"
+                  y1="47"
                   x2="33"
-                  y2="53"
+                  y2="47"
                   stroke="rgba(255,210,160,0.35)"
                   stroke-width="0.6"
                 />
 
                 {/* Brass contact pins seated into socket */}
-                <rect x="8" y="57.5" width="2.2" height="4.8" fill="url(#nixie-brass)" />
-                <rect x="13.2" y="57.5" width="2.2" height="5.4" fill="url(#nixie-brass)" />
-                <rect x="18" y="57.5" width="2.2" height="5.4" fill="url(#nixie-brass)" />
-                <rect x="22.8" y="57.5" width="2.2" height="5.4" fill="url(#nixie-brass)" />
-                <rect x="27.8" y="57.5" width="2.2" height="4.8" fill="url(#nixie-brass)" />
+                <rect x="8" y="50.5" width="2.2" height="4.2" fill="url(#nixie-brass)" />
+                <rect x="13.2" y="50.5" width="2.2" height="4.6" fill="url(#nixie-brass)" />
+                <rect x="18" y="50.5" width="2.2" height="4.6" fill="url(#nixie-brass)" />
+                <rect x="22.8" y="50.5" width="2.2" height="4.6" fill="url(#nixie-brass)" />
+                <rect x="27.8" y="50.5" width="2.2" height="4.2" fill="url(#nixie-brass)" />
               </svg>
             </span>
           )}
