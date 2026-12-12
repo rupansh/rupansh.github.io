@@ -10,6 +10,7 @@ Keep this folder lean. Only record invariants, contracts, and tradeoffs that are
   - `@babylonjs/core` (WebGPU + WebGL2 fallback) and `pixi.js` must never be statically imported into the shared HUD chrome or initial critical entry chunks.
   - Any page or interactive showcase (Splash, Skills, bespoke `/projects/` scenes, etc.) may dynamically `import()` them on demand so unused pages pay zero engine cost and initial paint stays instant.
   - For Babylon.js, always import granular subpaths (`@babylonjs/core/...`) rather than the barrel `@babylonjs/core`.
+  - **Unit-01 3D Model**: [unit01-stage.ts](../apps/web/src/scenes/unit01-stage.ts) automatically loads `/models/unit01.glb` (placed in `apps/web/public/models/unit01.glb`), normalizes scale/centering, auto-binds optional jaw nodes/morphs/roar clips, and applies a dual-pass hidden-line CRT wireframe hologram shader. If the `.glb` isn't present yet, it falls back cleanly to a wireframe proxy silhouette.
 - **Instant-paint retro loader**: `apps/web/index.html` inlines the boot loader markup and CSS so it renders on frame 0 before any JS downloads.
 
 ## 2. Cloudflare Worker & Durable Object Invariants

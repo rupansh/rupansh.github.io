@@ -1,12 +1,23 @@
 @use "./tokens" as *;
 
-.splash-hero {
+.splash-stage {
   position: relative;
-  min-height: calc(100dvh - 120px);
-  display: grid;
-  place-items: center;
+  min-height: calc(100dvh - 108px);
   overflow: hidden;
-  background: radial-gradient(circle at 50% 40%, rgba($eva-purple, 0.22), $bg-void 68%);
+  background:
+    radial-gradient(circle at 60% 42%, rgba($eva-purple, 0.24), transparent 56%),
+    radial-gradient(circle at 50% 90%, rgba($nerv-amber, 0.14), $bg-void 65%);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto 1fr auto;
+  padding: 0.9rem 1.15rem 1.25rem;
+  gap: 0.75rem;
+
+  &[data-roaring="true"] {
+    background:
+      radial-gradient(circle at 60% 42%, rgba($nerv-red, 0.28), transparent 56%),
+      radial-gradient(circle at 50% 90%, rgba($nerv-amber, 0.22), $bg-void 65%);
+  }
 }
 
 .splash-canvas {
@@ -16,71 +27,405 @@
   height: 100%;
   display: block;
   z-index: $z-scene;
-}
+  cursor: grab;
 
-.splash-overlay {
-  position: relative;
-  z-index: $z-content;
-  width: min(760px, calc(100% - 2rem));
-  padding: 1.75rem;
-  background: rgba($bg-panel, 0.78);
-  border: 2px solid $nerv-amber;
-  backdrop-filter: blur(2px);
-}
-
-.splash-tag {
-  display: inline-block;
-  margin-bottom: 0.75rem;
-  padding: 0.15rem 0.5rem;
-  background: $nerv-amber;
-  color: $bg-void;
-  font-weight: 700;
-  font-size: 0.75rem;
-  letter-spacing: 0.12em;
-}
-
-.splash-headline {
-  font-size: clamp(2.1rem, 6vw, 4.4rem);
-  color: $ink-primary;
-
-  em {
-    font-style: normal;
-    color: $eva-green;
-    text-shadow: 0 0 12px rgba($eva-green, 0.5);
+  &:active {
+    cursor: grabbing;
   }
 }
 
-.splash-sub {
-  margin: 1rem 0 1.4rem;
-  color: $ink-dim;
-  max-width: 58ch;
+// Corner CRT viewfinder brackets
+.splash-reticle {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+  z-index: $z-content;
+  opacity: 0.75;
+
+  &--tl {
+    top: 10px;
+    left: 10px;
+    border-top: 2px solid $nerv-amber;
+    border-left: 2px solid $nerv-amber;
+  }
+
+  &--tr {
+    top: 10px;
+    right: 10px;
+    border-top: 2px solid $nerv-amber;
+    border-right: 2px solid $nerv-amber;
+  }
+
+  &--bl {
+    bottom: 10px;
+    left: 10px;
+    border-bottom: 2px solid $eva-green;
+    border-left: 2px solid $eva-green;
+  }
+
+  &--br {
+    bottom: 10px;
+    right: 10px;
+    border-bottom: 2px solid $eva-green;
+    border-right: 2px solid $eva-green;
+  }
 }
 
-.splash-actions {
+// Top NERV Ribbon
+.splash-ribbon {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  position: relative;
+  z-index: $z-content;
+  pointer-events: none;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.35rem 0.7rem;
+  border-top: 2px solid $nerv-amber;
+  border-bottom: 1px solid rgba($nerv-amber, 0.5);
+  background: rgba($bg-void, 0.72);
+  font-size: 0.74rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 
-  a {
-    padding: 0.55rem 1rem;
-    border: 2px solid $nerv-amber;
-    background: rgba($nerv-amber, 0.12);
-    color: $nerv-gold;
+  &__code {
+    color: $bg-void;
+    background: $nerv-amber;
+    padding: 0.08rem 0.45rem;
     font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
+  }
+
+  &__sep {
+    color: $eva-green;
+  }
+
+  &__msg {
+    color: $nerv-gold;
+  }
+}
+
+.splash-stage[data-roaring="true"] .splash-ribbon {
+  border-color: $nerv-red;
+  background: rgba(#260409, 0.85);
+
+  .splash-ribbon__code {
+    background: $nerv-red;
+    color: $ink-primary;
+    animation: alert-flash 260ms steps(2, end) infinite;
+  }
+
+  .splash-ribbon__msg {
+    color: $ink-primary;
+  }
+}
+
+@keyframes alert-flash {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0.35;
+  }
+}
+
+// Bottom-Left Evangelion Title Card (no translucent card obscuring the mecha!)
+.splash-title-deck {
+  grid-column: 1;
+  grid-row: 3;
+  align-self: end;
+  position: relative;
+  z-index: $z-content;
+  pointer-events: none;
+  max-width: 680px;
+}
+
+.splash-ep-tag {
+  display: inline-flex;
+  gap: 0.85rem;
+  padding: 0.18rem 0.55rem;
+  background: rgba($bg-void, 0.9);
+  border-left: 4px solid $eva-green;
+  border-top: 1px solid $border-hard;
+  border-right: 1px solid $border-hard;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: $nerv-gold;
+  margin-bottom: 0.45rem;
+}
+
+.splash-headline {
+  font-size: clamp(2.35rem, 6.4vw, 4.9rem);
+  line-height: 0.96;
+  letter-spacing: 0.04em;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+
+  &__line {
+    display: inline-block;
+    padding: 0.12rem 0.55rem;
+    background: rgba($bg-void, 0.88);
+    border-left: 4px solid $nerv-amber;
+    color: $ink-primary;
+    text-shadow: 2px 2px 0 rgba($eva-purple, 0.85);
+  }
+}
+
+.splash-stuff-btn {
+  pointer-events: auto;
+  font: inherit;
+  text-transform: uppercase;
+  color: $eva-green;
+  background: rgba($eva-purple, 0.26);
+  border: 2px solid $eva-green;
+  padding: 0 0.35rem;
+  cursor: pointer;
+  text-shadow: 0 0 12px rgba($eva-green, 0.65);
+
+  &:hover,
+  &:focus-visible {
+    background: $eva-green;
+    color: $bg-void;
+    text-shadow: none;
+  }
+
+  &--glitch {
+    transform: skewX(-12deg) translateX(3px);
+    border-color: $nerv-red;
+    color: $nerv-gold;
+  }
+}
+
+.splash-manifesto {
+  display: inline-block;
+  margin: 0.65rem 0 0.85rem;
+  padding: 0.25rem 0.55rem;
+  background: rgba($bg-void, 0.85);
+  border-left: 2px solid $eva-purple;
+  font-size: 0.76rem;
+  letter-spacing: 0.09em;
+  color: $ink-dim;
+}
+
+.splash-console-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  pointer-events: auto;
+}
+
+.splash-sector-links,
+.splash-overrides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.splash-sector-links a {
+  padding: 0.42rem 0.72rem;
+  background: rgba($bg-panel, 0.92);
+  border: 2px solid $nerv-amber;
+  color: $nerv-gold;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+
+  &:hover {
+    background: $nerv-amber;
+    color: $bg-void;
+  }
+}
+
+.override-btn {
+  padding: 0.42rem 0.72rem;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  border: 2px solid $border-hard;
+  background: rgba($bg-void, 0.92);
+  color: $ink-primary;
+  cursor: pointer;
+
+  &:hover {
+    border-color: $eva-green;
+    color: $eva-green;
+  }
+
+  &--danger {
+    border-color: $nerv-red;
+    color: $nerv-red;
 
     &:hover {
-      background: $eva-green;
-      border-color: $eva-green;
-      color: $bg-void;
+      background: $nerv-red;
+      color: $ink-primary;
     }
   }
 }
 
-.splash-backend-pill {
-  margin-top: 1rem;
-  font-size: 0.72rem;
+// Right-Side Vertical MAGI Telemetry Column
+.splash-telemetry {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  align-self: end;
+  width: 232px;
+  position: relative;
+  z-index: $z-content;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.tel-block {
+  background: rgba($bg-void, 0.86);
+  border: 1px solid $border-hard;
+  border-right: 3px solid $nerv-amber;
+  padding: 0.55rem 0.65rem;
+
+  &__head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    color: $ink-dim;
+    margin-bottom: 0.35rem;
+  }
+}
+
+.tel-ok {
   color: $eva-green;
-  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+
+.tel-sync-val {
+  color: $nerv-gold;
+  font-weight: 700;
+}
+
+.splash-stage[data-roaring="true"] .tel-sync-val {
+  color: $nerv-red;
+}
+
+.tel-magi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.25rem;
+
+  span {
+    text-align: center;
+    padding: 0.2rem 0;
+    font-size: 0.64rem;
+    font-weight: 700;
+    border: 1px solid rgba($eva-green, 0.6);
+    color: $eva-green;
+    background: rgba($eva-green, 0.08);
+  }
+}
+
+.tel-meter {
+  height: 10px;
+  border: 1px solid $nerv-amber;
+  padding: 1px;
+  background: $bg-void;
+
+  &__fill {
+    height: 100%;
+    background: repeating-linear-gradient(90deg, $eva-green 0 6px, $bg-void 6px 9px);
+    transition: width 120ms linear;
+  }
+}
+
+.splash-stage[data-roaring="true"] .tel-meter__fill {
+  background: repeating-linear-gradient(90deg, $nerv-red 0 6px, $bg-void 6px 9px);
+}
+
+.tel-wave {
+  width: 100%;
+  height: 30px;
+  margin-top: 0.4rem;
+  display: block;
+  overflow: hidden;
+
+  path {
+    fill: none;
+    stroke-width: 1.8;
+    stroke-dasharray: 8 4;
+    animation: wave-shift 1.2s linear infinite;
+  }
+
+  &__primary {
+    stroke: $eva-green;
+  }
+
+  &__secondary {
+    stroke: $nerv-amber;
+    animation-direction: reverse;
+  }
+}
+
+.splash-stage[data-roaring="true"] .tel-wave path {
+  animation-duration: 0.32s;
+  stroke: $nerv-red;
+}
+
+@keyframes wave-shift {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -48;
+  }
+}
+
+.tel-readout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem 0.5rem;
+
+  small {
+    display: block;
+    font-size: 0.58rem;
+    letter-spacing: 0.1em;
+    color: $ink-dim;
+  }
+
+  strong {
+    display: block;
+    font-size: 0.72rem;
+    color: $nerv-gold;
+  }
+}
+
+// Responsive layout for tablets & mobile
+@media (max-width: $bp-md) {
+  .splash-stage {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto auto;
+    padding: 0.65rem 0.75rem 1rem;
+  }
+
+  .splash-title-deck {
+    grid-column: 1;
+    grid-row: 3;
+    max-width: 100%;
+  }
+
+  .splash-telemetry {
+    grid-column: 1;
+    grid-row: 4;
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+
+    .tel-block {
+      flex: 1 1 180px;
+    }
+  }
 }

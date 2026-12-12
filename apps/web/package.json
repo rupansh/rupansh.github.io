@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@babylonjs/core": "^7.54.0",
+    "@babylonjs/loaders": "^7.54.0",
     "@portfolio/shared": "workspace:*",
     "pixi.js": "^8.8.1",
     "solid-js": "^1.9.5"
