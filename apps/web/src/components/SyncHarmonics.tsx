@@ -95,14 +95,16 @@ export function SyncHarmonics(props: SyncHarmonicsProps) {
     let rafId = 0;
     let waveTime = 0;
     let cycleTime = 0;
+    let currentLock = 0;
+    let currentSpeed = 0.85;
     let lastNow = performance.now();
 
     const CYCLE_DURATION = 16.0; // Slow hypnotic convergence -> locked unity -> gentle drift
 
-    const computeLock = (ct: number, roaring: boolean): number => {
-      if (roaring) return 0.96;
+    const computeTargetLock = (ct: number, roaring: boolean): number => {
+      if (roaring) return 0.98;
       const u = (ct % CYCLE_DURATION) / CYCLE_DURATION;
-      // 0.00 -> 0.50: slowly overlay from separated tubes into one unified tube
+      // 0.00 -> 0.52: slowly overlay from separated tubes into one unified tube
       if (u < 0.52) return smoothstep(0.04, 0.52, u);
       // 0.52 -> 0.78: hold locked together as one silver/cobalt hex tube
       if (u < 0.78) return 1.0;
@@ -251,11 +253,18 @@ export function SyncHarmonics(props: SyncHarmonicsProps) {
 
       const roaring = props.roaring;
       if (!reducedMotion) {
-        waveTime += dt * (roaring ? 2.6 : 0.85);
-        cycleTime += dt;
+        const targetSpeed = roaring ? 2.4 : 0.85;
+        currentSpeed += (targetSpeed - currentSpeed) * (1 - Math.exp(-dt * 3.0));
+        waveTime += dt * currentSpeed;
+        if (!roaring) {
+          cycleTime += dt;
+        }
+        const targetLock = computeTargetLock(cycleTime, roaring);
+        const lockRate = roaring ? 1.85 : 1.35;
+        currentLock += (targetLock - currentLock) * (1 - Math.exp(-dt * lockRate));
       }
 
-      const lock = computeLock(cycleTime, roaring);
+      const lock = currentLock;
       const topPad = 14;
       const botPad = 18;
       const axisX = 28;

@@ -10,7 +10,8 @@ Keep this folder lean. Only record invariants, contracts, and tradeoffs that are
   - `@babylonjs/core` (WebGPU + WebGL2 fallback) and `pixi.js` must never be statically imported into the shared HUD chrome or initial critical entry chunks.
   - Any page or interactive showcase (Splash, Skills, bespoke `/projects/` scenes, etc.) may dynamically `import()` them on demand so unused pages pay zero engine cost and initial paint stays instant.
   - For Babylon.js, always import granular subpaths (`@babylonjs/core/...`) rather than the barrel `@babylonjs/core`.
-  - **Unit-01 3D Model**: [unit01-stage.ts](../apps/web/src/scenes/unit01-stage.ts) automatically loads `/models/unit01.glb` (placed in `apps/web/public/models/unit01.glb`), normalizes scale/centering, auto-binds optional jaw nodes/morphs/roar clips, and applies a dual-pass hidden-line CRT wireframe hologram shader. If the `.glb` isn't present yet, it falls back cleanly to a wireframe proxy silhouette.
+  - **Unit-01 3D Model**: [unit01-stage.ts](../apps/web/src/scenes/unit01-stage.ts) loads `/models/unit01.glb` (Blender-decimated & recolored from `"Mech bust"` by [Just8](https://sketchfab.com/Just8), licensed under CC-BY-4.0), strips textures for a ~777 KiB gzipped payload, applies a dual-pass skinned hidden-line CRT wireframe hologram shader, and drives the skeletal roar (`37%–86%`) and idle (`0%–34%`) segments of `anim`.
+  - **Blender MCP Tooling**: `.agents/plugins/blender-mcp/` registers `bpy-dev/blender-mcp`, backed by `pkgs.uv` and the opt-in `devenv -P blender` profile (`pkgs.blender`, kept out of the default profile so CI stays lean).
 - **Instant-paint retro loader**: `apps/web/index.html` inlines the boot loader markup and CSS so it renders on frame 0 before any JS downloads.
 
 ## 2. Cloudflare Worker & Durable Object Invariants

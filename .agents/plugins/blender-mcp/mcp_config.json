@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "blender": {
+      "command": "uvx",
+      "args": ["--from", "git+https://github.com/bpy-dev/blender-mcp", "blender-mcp"],
+      "env": {
+        "BLENDER_MCP_CLI_BACKEND": "blender"
+      }
+    }
+  }
+}

@@ -7,6 +7,17 @@
 }:
 
 {
+  packages = [
+    pkgs.uv
+  ];
+
+  # Opt-in 3D asset editing profile (`devenv -P blender shell`) so CI builds stay lean.
+  profiles.blender.module = {
+    packages = [
+      pkgs.blender
+    ];
+  };
+
   languages.javascript = {
     enable = true;
     pnpm.enable = true;
