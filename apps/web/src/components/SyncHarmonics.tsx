@@ -3,6 +3,7 @@ import { onCleanup, onMount } from "solid-js";
 export interface SyncHarmonicsProps {
   roaring: boolean;
   syncRatio: number;
+  onSyncChange?: (pct: number) => void;
 }
 
 interface TubeSpec {
@@ -98,6 +99,7 @@ export function SyncHarmonics(props: SyncHarmonicsProps) {
     let currentLock = 0;
     let currentSpeed = 0.85;
     let lastNow = performance.now();
+    let lastEmitAt = 0;
 
     const CYCLE_DURATION = 16.0; // Slow hypnotic convergence -> locked unity -> gentle drift
 
@@ -253,14 +255,15 @@ export function SyncHarmonics(props: SyncHarmonicsProps) {
 
       const roaring = props.roaring;
       if (!reducedMotion) {
-        const targetSpeed = roaring ? 2.4 : 0.85;
-        currentSpeed += (targetSpeed - currentSpeed) * (1 - Math.exp(-dt * 3.0));
+        const targetSpeed = roaring ? 11.5 : 0.85;
+        const speedRate = roaring ? 5.5 : 2.0;
+        currentSpeed += (targetSpeed - currentSpeed) * (1 - Math.exp(-dt * speedRate));
         waveTime += dt * currentSpeed;
         if (!roaring) {
           cycleTime += dt;
         }
         const targetLock = computeTargetLock(cycleTime, roaring);
-        const lockRate = roaring ? 1.85 : 1.35;
+        const lockRate = roaring ? 2.6 : 1.35;
         currentLock += (targetLock - currentLock) * (1 - Math.exp(-dt * lockRate));
       }
 
@@ -378,7 +381,12 @@ export function SyncHarmonics(props: SyncHarmonicsProps) {
       ctx.textAlign = "right";
       ctx.font = "700 7.5px ui-monospace, monospace";
       ctx.fillStyle = roaring ? "#ff4030" : "#e59e30";
-      const displayPct = roaring ? props.syncRatio : lerp(74.2, 99.8, lock);
+      const convergedPct = Number(lerp(74.2, 99.8, lock).toFixed(1));
+      if (props.onSyncChange && now - lastEmitAt > 100) {
+        lastEmitAt = now;
+        props.onSyncChange(convergedPct);
+      }
+      const displayPct = props.syncRatio;
       ctx.fillText(`| SUBJECT : RUPANSH SEKAR // EVA-01 |`, width - 6, height - botPad - 13);
       ctx.fillText(
         `| HARMONICS LINKUP : SYNC ${displayPct.toFixed(1)}% |`,

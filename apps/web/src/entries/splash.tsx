@@ -25,6 +25,7 @@ function SplashApp() {
   const [engineReady, setEngineReady] = createSignal(false);
   const [backend, setBackend] = createSignal<string>("INIT");
   const [modelSource, setModelSource] = createSignal<Unit01ModelSource>("proxy");
+  const [harmonicSync, setHarmonicSync] = createSignal<number | null>(null);
   const [telemetry, setTelemetry] = createSignal<Unit01Telemetry>({
     state: "ROARING",
     syncRatio: 400.0,
@@ -90,7 +91,9 @@ function SplashApp() {
   });
 
   const isRoaring = () => telemetry().state === "ROARING";
-  const syncBarWidth = () => `${Math.min(100, Math.max(6, (telemetry().syncRatio / 400) * 100))}%`;
+  const displaySync = () =>
+    telemetry().syncRatio > 102 ? telemetry().syncRatio : (harmonicSync() ?? telemetry().syncRatio);
+  const syncBarWidth = () => `${Math.min(100, Math.max(6, (displaySync() / 400) * 100))}%`;
 
   return (
     <HudShell activePage="splash" fullBleed>
@@ -196,13 +199,17 @@ function SplashApp() {
 
           <CrtWindow
             title="同期率 // HARMONICS"
-            badge={<span class="crt-sync-num">{telemetry().syncRatio.toFixed(1)}%</span>}
+            badge={<span class="crt-sync-num">{displaySync().toFixed(1)}%</span>}
           >
             <div class="led-meter">
               <div class="led-meter__fill" style={{ width: syncBarWidth() }} />
             </div>
             <div class="oscilloscope">
-              <SyncHarmonics roaring={isRoaring()} syncRatio={telemetry().syncRatio} />
+              <SyncHarmonics
+                roaring={isRoaring()}
+                syncRatio={displaySync()}
+                onSyncChange={setHarmonicSync}
+              />
             </div>
           </CrtWindow>
 
