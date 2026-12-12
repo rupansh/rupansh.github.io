@@ -89,7 +89,7 @@ export const SKILL_SECTIONS: SkillSection[] = [
         code: "DO-02",
         name: "Docker",
         category: "cicd",
-        animationId: "docker-whale",
+        animationId: "docker-containers",
       },
       {
         id: "linux",

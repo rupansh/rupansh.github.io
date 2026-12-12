@@ -16,7 +16,7 @@ const SCENE_ACCENTS: Record<string, number> = {
   "jsts-glyph": 0x3178c6,
   "zig-bolt": 0xf7a41d,
   "go-gopher": 0x00add8,
-  "docker-whale": 0x1d63ed,
+  "docker-containers": 0x2496ed,
   "linux-tux": 0xff9e00,
   "linux-tux-builder": 0xffd000,
   "matlab-membrane": 0xe84810,

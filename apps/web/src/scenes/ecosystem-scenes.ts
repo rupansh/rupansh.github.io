@@ -55,186 +55,116 @@ function drawGear(
 }
 
 /**
- * 1. DOCKER — Authentic swimming Docker Moby whale carrying the classic stepped
- * grid of shipping containers over animated waves with subtle tail flutter.
+ * 1. DOCKER — Original retro industrial containerization animation: an overhead
+ * gantry crane hoisting and isolating sealed namespace/cgroup container pods onto
+ * a modular kernel deck (100% original artwork, no Docker trademarked whale/logo).
  */
-function drawDockerWhale({ g, w, h, t }: SceneFrameCtx): void {
-  const waterY = h * 0.69;
-  const swimX = w * 0.5 + Math.sin(t * 0.85) * Math.min(w * 0.14, 72);
-  const bobY = Math.sin(t * 2.5) * 6;
-  const wy = waterY - 12 + bobY;
-  const s = Math.min(h * 0.0052, 1.22);
+function drawDockerContainers({ g, w, h, t }: SceneFrameCtx): void {
+  const deckY = h * 0.8;
+  const railY = h * 0.16;
+  const cx = w * 0.5;
+  const bayW = Math.min(w * 0.68, 360);
+  const left = cx - bayW * 0.5;
 
-  // Back ambient wave line
-  g.moveTo(0, waterY - 4);
-  for (let x = 0; x <= w; x += 18) {
-    const y = waterY - 4 + Math.sin(x * 0.025 - t * 2.2) * 5;
-    g.lineTo(x, y);
+  // Overhead gantry rail + vertical support stanchions
+  g.moveTo(left - 24, railY)
+    .lineTo(left + bayW + 24, railY)
+    .stroke({ width: 3, color: 0x3a4661, alpha: 0.95 });
+  g.moveTo(left - 24, railY + 5)
+    .lineTo(left + bayW + 24, railY + 5)
+    .stroke({ width: 1, color: 0x2496ed, alpha: 0.6 });
+
+  for (const sx of [left - 18, left + bayW + 18]) {
+    g.moveTo(sx, railY).lineTo(sx, deckY).stroke({ width: 2, color: 0x2a3247, alpha: 0.85 });
   }
-  g.stroke({ width: 1.4, color: 0x1d63ed, alpha: 0.35 });
 
-  // Local transform helper with gentle swimming pitch
-  const pitch = Math.sin(t * 2.5 - 0.5) * 0.055;
-  const cp = Math.cos(pitch);
-  const sp = Math.sin(pitch);
-  const pt = (lx: number, ly: number): [number, number] => {
-    const sx = lx * s;
-    const sy = ly * s;
-    return [swimX + sx * cp - sy * sp, wy + sx * sp + sy * cp];
+  // Host kernel deck floor with isolation bus ticks
+  g.rect(left - 24, deckY, bayW + 48, 12)
+    .fill({ color: 0x0b101c, alpha: 1 })
+    .stroke({ width: 1.5, color: 0x2496ed, alpha: 0.8 });
+  for (let x = left - 12; x < left + bayW + 16; x += 20) {
+    g.rect(x, deckY + 4, 8, 4).fill({ color: 0x39ff14, alpha: 0.45 });
+  }
+
+  // Modular sealed container pods stacked on the host kernel deck
+  const podW = 46;
+  const podH = 26;
+  const gap = 8;
+  const slots = 5;
+  const gridW = slots * podW + (slots - 1) * gap;
+  const startX = cx - gridW * 0.5;
+
+  const drawPod = (x: number, y: number, col: number, active: boolean) => {
+    g.rect(x, y, podW, podH)
+      .fill({ color: 0x0d1524, alpha: 0.96 })
+      .stroke({ width: 1.6, color: col, alpha: 0.95 });
+    // Corrugated steel container ribs
+    for (let r = 1; r <= 4; r++) {
+      const rx = x + (r / 5) * podW;
+      g.moveTo(rx, y + 4)
+        .lineTo(rx, y + podH - 4)
+        .stroke({ width: 1.2, color: col, alpha: 0.4 });
+    }
+    // Corner status LED
+    g.rect(x + 4, y + 4, 4, 4).fill({ color: active ? 0x39ff14 : 0xffbe2e, alpha: 0.95 });
   };
 
-  const dockerBlue = 0x1d63ed;
-  const dockerBright = 0x2496ed;
+  // Fixed lower/middle isolated container pods
+  const podCols = [0x2496ed, 0x38bdf8, 0x2496ed, 0x7834ff, 0x2496ed];
+  for (let i = 0; i < slots; i++) {
+    drawPod(startX + i * (podW + gap), deckY - podH - 2, podCols[i]!, true);
+  }
+  drawPod(startX + 1 * (podW + gap), deckY - (podH + 4) * 2, 0x38bdf8, true);
+  drawPod(startX + 3 * (podW + gap), deckY - (podH + 4) * 2, 0xff6a00, true);
 
-  // Classic stepped Docker container grid sitting directly on the whale's flat back deck:
-  // Bottom row (5 boxes), Middle row (3 boxes), Top row (1 box)
-  const boxW = 16.5;
-  const boxH = 14;
-  const gap = 2.6;
-  const stepX = boxW + gap;
-  const stepY = boxH + gap;
-  const deckY = -12;
-  const row0Left = -56;
+  // Animated overhead gantry trolley lowering & lifting a live container pod into slot 2!
+  const cycle = (t * 0.45) % 1;
+  const targetSlotX = startX + 2 * (podW + gap) + podW * 0.5;
+  const startSlotX = startX + 0.5 * podW;
+  let trolleyX: number;
+  let dropFrac: number;
+  if (cycle < 0.35) {
+    const u = cycle / 0.35;
+    const sm = u * u * (3 - 2 * u);
+    trolleyX = startSlotX + sm * (targetSlotX - startSlotX);
+    dropFrac = 0;
+  } else if (cycle < 0.6) {
+    const u = (cycle - 0.35) / 0.25;
+    trolleyX = targetSlotX;
+    dropFrac = u * u * (3 - 2 * u);
+  } else if (cycle < 0.8) {
+    trolleyX = targetSlotX;
+    dropFrac = 1;
+  } else {
+    const u = (cycle - 0.8) / 0.2;
+    const sm = u * u * (3 - 2 * u);
+    trolleyX = targetSlotX + sm * (startSlotX - targetSlotX);
+    dropFrac = 1 - sm;
+  }
 
-  const containers: Array<[number, number]> = [
-    // Bottom row: 5 containers
-    [0, 0],
-    [1, 0],
-    [2, 0],
-    [3, 0],
-    [4, 0],
-    // Middle row: 3 containers
-    [1, 1],
-    [2, 1],
-    [3, 1],
-    // Top row: 1 container
-    [2, 2],
-  ];
+  const minPodY = railY + 26;
+  const maxPodY = deckY - (podH + 4) * 2;
+  const podY = minPodY + dropFrac * (maxPodY - minPodY);
 
-  for (const [col, row] of containers) {
-    const bx = row0Left + col * stepX;
-    const by = deckY - (row + 1) * stepY;
-    const [p0x, p0y] = pt(bx, by);
-    const [p1x, p1y] = pt(bx + boxW, by);
-    const [p2x, p2y] = pt(bx + boxW, by + boxH);
-    const [p3x, p3y] = pt(bx, by + boxH);
-    g.poly([p0x, p0y, p1x, p1y, p2x, p2y, p3x, p3y]).fill({
-      color: row === 2 ? dockerBright : dockerBlue,
-      alpha: 1,
+  // Trolley carriage & twin hoist cables
+  g.rect(trolleyX - 16, railY - 4, 32, 12)
+    .fill({ color: 0x1e2436, alpha: 1 })
+    .stroke({ width: 1.4, color: 0xff6a00, alpha: 0.9 });
+  g.moveTo(trolleyX - 10, railY + 8)
+    .lineTo(trolleyX - 10, podY)
+    .moveTo(trolleyX + 10, railY + 8)
+    .lineTo(trolleyX + 10, podY)
+    .stroke({ width: 1.4, color: 0x94a3b8, alpha: 0.85 });
+
+  // Active hoisted pod with isolation field pulse when docked
+  drawPod(trolleyX - podW * 0.5, podY, dropFrac > 0.92 ? 0x39ff14 : 0x24e5ff, dropFrac > 0.92);
+  if (dropFrac > 0.92) {
+    g.rect(trolleyX - podW * 0.5 - 3, podY - 3, podW + 6, podH + 6).stroke({
+      width: 1.2,
+      color: 0x39ff14,
+      alpha: 0.45 + Math.sin(t * 16) * 0.25,
     });
-    // Subtle vertical container ribs
-    for (const rib of [0.33, 0.66]) {
-      const [r0x, r0y] = pt(bx + boxW * rib, by + 2.5);
-      const [r1x, r1y] = pt(bx + boxW * rib, by + boxH - 2.5);
-      g.moveTo(r0x, r0y).lineTo(r1x, r1y).stroke({ width: 1, color: 0x0b2d7a, alpha: 0.45 });
-    }
   }
-
-  // Iconic Docker Moby whale body silhouette (flat back deck -> rounded chin -> sweeping belly -> rear stem)
-  const bodyRaw: Array<[number, number]> = [
-    [-70, -7], // rear back corner
-    [48, -7], // front back corner
-    [52, -16], // front nose lip
-    [60, -21], // upper tail-like snout curl? Wait: Docker whale has tail on RIGHT in official logo!
-  ];
-  // Official Docker logo has the whale facing LEFT with its sweeping tail fin on the RIGHT!
-  // Let's draw it facing RIGHT cleanly (symmetric mirror of official Moby) with smooth iconic whale silhouette:
-  bodyRaw.length = 0;
-  // Flat top back deck -> smooth rounded forehead -> smiling chin -> sweeping curved belly -> narrow tail stem
-  const whalePts: number[] = [];
-  const rawWhale: Array<[number, number]> = [
-    [-64, -8], // back tail junction
-    [44, -8], // front top deck
-    [54, -7], // forehead top
-    [64, -2], // forehead curve
-    [70, 6], // nose tip
-    [70, 14], // upper mouth
-    [60, 17], // smile corner
-    [67, 21], // lower jaw chin
-    [58, 30], // throat curve
-    [40, 38], // deep rounded chest
-    [14, 42], // lowest belly
-    [-16, 40], // mid belly
-    [-42, 31], // rear belly sweep
-    [-60, 17], // tail peduncle lower
-    [-74, 4], // tail stem tip
-    [-72, -4], // tail stem upper
-  ];
-  for (const [rx, ry] of rawWhale) {
-    const [px, py] = pt(rx, ry);
-    whalePts.push(px, py);
-  }
-  g.poly(whalePts).fill({ color: dockerBlue, alpha: 1 });
-
-  // Lighter lower-belly hydrodynamic highlight stripe (subtle signature Docker belly curve)
-  const bellyPts: number[] = [];
-  const rawBelly: Array<[number, number]> = [
-    [62, 23],
-    [52, 31],
-    [34, 37],
-    [10, 40],
-    [-16, 38],
-    [-38, 30],
-    [-20, 33],
-    [8, 34],
-    [36, 30],
-    [55, 23],
-  ];
-  for (const [rx, ry] of rawBelly) {
-    const [px, py] = pt(rx, ry);
-    bellyPts.push(px, py);
-  }
-  g.poly(bellyPts).fill({ color: 0x5ab8ff, alpha: 0.35 });
-
-  // Animated forked whale tail flukes on the left!
-  const tailWag = Math.sin(t * 5.2) * 5;
-  const upperFluke: Array<[number, number]> = [
-    [-71, -1],
-    [-85, -16 + tailWag * 0.5],
-    [-96, -26 + tailWag],
-    [-82, -23 + tailWag * 0.8],
-    [-69, -11],
-  ];
-  const lowerFluke: Array<[number, number]> = [
-    [-71, 3],
-    [-90, -2 - tailWag * 0.4],
-    [-104, 6 - tailWag * 0.8],
-    [-88, 12 - tailWag * 0.5],
-    [-69, 9],
-  ];
-  for (const fluke of [upperFluke, lowerFluke]) {
-    const fPts: number[] = [];
-    for (const [rx, ry] of fluke) {
-      const [px, py] = pt(rx, ry);
-      fPts.push(px, py);
-    }
-    g.poly(fPts).fill({ color: dockerBlue, alpha: 1 });
-  }
-
-  // Crisp white circular eye dot on the front right cheek
-  const [ex, ey] = pt(49, 8);
-  g.circle(ex, ey, 4.2 * s).fill({ color: 0xffffff, alpha: 1 });
-  g.circle(ex + 1 * s, ey, 1.8 * s).fill({ color: 0x06132b, alpha: 1 });
-
-  // Subtle water spout droplets puffing above the forehead
-  const spoutCycle = (t * 0.9) % 1;
-  if (spoutCycle < 0.55) {
-    const u = spoutCycle / 0.55;
-    for (const side of [-1, 1]) {
-      const [sx, sy] = pt(50 + side * u * 18, -12 - Math.sin(u * Math.PI) * 24);
-      g.circle(sx, sy, (1 - u) * 3.2 + 1).fill({ color: 0x6dd5ff, alpha: (1 - u) * 0.85 });
-    }
-  }
-
-  // Foreground animated wave crest sweeping across the whale's waterline
-  g.moveTo(0, h);
-  for (let x = 0; x <= w; x += 14) {
-    const y = waterY + 12 + Math.sin(x * 0.03 + t * 3.1) * 6;
-    g.lineTo(x, y);
-  }
-  g.lineTo(w, h)
-    .fill({ color: 0x081a38, alpha: 0.72 })
-    .stroke({ width: 2, color: 0x2496ed, alpha: 0.85 });
 }
 
 /**
@@ -705,148 +635,150 @@ function drawAospCogs({ g, w, h, t }: SceneFrameCtx): void {
 }
 
 /**
- * 7. AI: PYTORCH — Official PyTorch #EE4C2C teardrop-ring mark: exact 225°
- * circular arc from -45° (flat radial end) clockwise to -135°, transitioning
- * tangentially at 45° up-right to a crisp vertical-cut flame tip at x = cx,
- * paired with the floating upper-right circular dot and rising fiery embers.
+ * 7. AI: PYTORCH — Original dynamic autograd computation graph: forward activation
+ * pulses sweep left-to-right across a dynamic DAG, followed by fiery backpropagation
+ * gradient waves returning right-to-left (100% original, no trademarked logo).
  */
 function drawAiPyTorch({ g, w, h, t }: SceneFrameCtx): void {
   const cx = w * 0.5;
-  const cy = h * 0.58;
-  const pulse = 1 + Math.sin(t * 3.8) * 0.03;
-  const rOut = Math.min(h * 0.27, 54) * pulse;
-  const rIn = rOut * 0.76; // exact official PyTorch uniform band thickness
-  const torchRed = 0xee4c2c;
-  const flameOrange = 0xff822e;
+  const cy = h * 0.52;
+  const spanX = Math.min(w * 0.68, 370);
+  const spanY = Math.min(h * 0.56, 130);
 
-  // Rising glowing ember particles behind the flame mark
-  for (let i = 0; i < 12; i++) {
-    const life = (((t * 0.68 + i / 12) % 1) + 1) % 1;
-    const px = cx + Math.sin(i * 2.3 + t * 1.9) * (rOut * 0.85);
-    const py = cy + rOut * 0.45 - life * (h * 0.74);
-    const sz = (1 - life) * 3.2 + 0.9;
-    g.circle(px, py, sz).fill({
-      color: i % 2 === 0 ? flameOrange : 0xffdf73,
-      alpha: Math.sin(life * Math.PI) * 0.72,
+  // Dynamic DAG node layout: Input(2) -> HiddenA(3) -> Branch/Residual(2) -> Loss(1)
+  const nodes: Array<{ x: number; y: number; layer: number }> = [
+    { x: cx - spanX * 0.5, y: cy - spanY * 0.34, layer: 0 },
+    { x: cx - spanX * 0.5, y: cy + spanY * 0.34, layer: 0 },
+    { x: cx - spanX * 0.16, y: cy - spanY * 0.48, layer: 1 },
+    { x: cx - spanX * 0.16, y: cy, layer: 1 },
+    { x: cx - spanX * 0.16, y: cy + spanY * 0.48, layer: 1 },
+    { x: cx + spanX * 0.18, y: cy - spanY * 0.3, layer: 2 },
+    { x: cx + spanX * 0.18, y: cy + spanY * 0.3, layer: 2 },
+    { x: cx + spanX * 0.5, y: cy, layer: 3 },
+  ];
+
+  const edges: Array<[number, number]> = [
+    [0, 2],
+    [0, 3],
+    [1, 3],
+    [1, 4],
+    [2, 5],
+    [3, 5],
+    [3, 6],
+    [4, 6],
+    [5, 7],
+    [6, 7],
+    [2, 7], // residual skip connection
+  ];
+
+  // Alternate smoothly between Forward Pass (0..0.5, green/amber) & Backward Pass (0.5..1.0, fiery red-orange)
+  const cycle = (t * 0.42) % 1;
+  const isBackward = cycle >= 0.5;
+  const passPos = isBackward ? 1 - (cycle - 0.5) * 2 : cycle * 2; // 0 -> 1 forward, 1 -> 0 backward
+  const waveX = cx - spanX * 0.5 + passPos * spanX;
+
+  // Draw directed graph edges + animated gradient/activation signal pulses
+  for (const [aIdx, bIdx] of edges) {
+    const a = nodes[aIdx]!;
+    const b = nodes[bIdx]!;
+    const midX = (a.x + b.x) * 0.5;
+    const dist = Math.abs(midX - waveX);
+    const active = Math.max(0, 1 - dist / (spanX * 0.32));
+
+    g.moveTo(a.x, a.y)
+      .lineTo(b.x, b.y)
+      .stroke({
+        width: 1.2 + active * 1.8,
+        color: isBackward ? 0xee4c2c : 0x39ff14,
+        alpha: 0.24 + active * 0.72,
+      });
+
+    if (active > 0.12) {
+      const u = isBackward
+        ? Math.max(0, Math.min(1, (b.x - waveX) / Math.max(1, b.x - a.x)))
+        : Math.max(0, Math.min(1, (waveX - a.x) / Math.max(1, b.x - a.x)));
+      const px = isBackward ? b.x - u * (b.x - a.x) : a.x + u * (b.x - a.x);
+      const py = isBackward ? b.y - u * (b.y - a.y) : a.y + u * (b.y - a.y);
+      g.circle(px, py, 3.4).fill({
+        color: isBackward ? 0xffbe2e : 0xa6ff96,
+        alpha: active,
+      });
+    }
+  }
+
+  // Draw tensor operator nodes
+  for (const node of nodes) {
+    const dist = Math.abs(node.x - waveX);
+    const hot = Math.max(0, 1 - dist / (spanX * 0.22));
+    const r = node.layer === 3 ? 13 : 10;
+    const ringCol = isBackward ? 0xee4c2c : 0xff6a00;
+
+    if (hot > 0.1) {
+      g.circle(node.x, node.y, r + 5 * hot).fill({ color: ringCol, alpha: hot * 0.25 });
+    }
+    g.circle(node.x, node.y, r)
+      .fill({ color: hot > 0.45 ? ringCol : 0x13111c, alpha: 0.98 })
+      .stroke({ width: 1.8, color: hot > 0.3 ? 0xffe49e : ringCol, alpha: 0.95 });
+    g.circle(node.x, node.y, 3.2).fill({
+      color: isBackward ? 0xffbe2e : 0x39ff14,
+      alpha: 0.9,
     });
   }
-
-  // Build exact closed polygon for the official PyTorch teardrop ring:
-  // Outer boundary: flat cut at -PI/4 -> clockwise arc to +5*PI/4 (-135°) -> 45° tangent to sharp tip (cx, cy - rOut*sqrt(2))
-  // Vertical knife-cut straight down to inner tip (cx, cy - rIn*sqrt(2))
-  // Inner boundary: 45° tangent back to -135° -> counter-clockwise arc back to -PI/4
-  const startA = -Math.PI * 0.25; // -45° (top-right flat radial cut)
-  const endA = Math.PI * 1.25; // +225° === -135° (top-left tangent point)
-  const arcSteps = 44;
-  const sqrt2 = Math.SQRT2;
-
-  const pts: number[] = [];
-  // Outer arc clockwise (-45° -> 225°)
-  for (let i = 0; i <= arcSteps; i++) {
-    const a = startA + (i / arcSteps) * (endA - startA);
-    pts.push(cx + Math.cos(a) * rOut, cy + Math.sin(a) * rOut);
-  }
-  // Sharp vertical-cut flame tip at x = cx
-  pts.push(cx, cy - rOut * sqrt2);
-  pts.push(cx, cy - rIn * sqrt2);
-  // Inner arc counter-clockwise (225° -> -45°)
-  for (let i = arcSteps; i >= 0; i--) {
-    const a = startA + (i / arcSteps) * (endA - startA);
-    pts.push(cx + Math.cos(a) * rIn, cy + Math.sin(a) * rIn);
-  }
-
-  // Subtle warm outer glow + razor-crisp official #EE4C2C PyTorch silhouette
-  g.poly(pts).stroke({ width: 6, color: torchRed, alpha: 0.16 });
-  g.poly(pts).fill({ color: torchRed, alpha: 1 });
-
-  // Official floating circular dot positioned cleanly in the upper-right diagonal gap
-  const dotBob = Math.sin(t * 4.6) * 2.4;
-  const dotR = (rOut - rIn) * 0.56;
-  const dotX = cx + rOut * 0.36;
-  const dotY = cy - rOut * 0.9 + dotBob;
-  g.circle(dotX, dotY, dotR * 1.45).fill({ color: flameOrange, alpha: 0.2 });
-  g.circle(dotX, dotY, dotR).fill({ color: torchRed, alpha: 1 });
 }
 
 /**
- * 8. AI: TENSORFLOW — Official isometric 3D orange-gold "T + F" interlocking
- * sculpture levitating smoothly with glowing tensor data cubes flowing along facets.
+ * 8. AI: TENSORFLOW — Original isometric 3D tensor-block dataflow stream:
+ * wireframe 3D tensor cubes flowing through matrix transformation planes
+ * (100% original visualization, no trademarked TensorFlow T+F logo).
  */
 function drawAiTensorFlow({ g, w, h, t }: SceneFrameCtx): void {
-  const cx = w * 0.5;
-  const cy = h * 0.52 + Math.sin(t * 2.4) * 5;
-  const s = Math.min(h * 0.085, 18);
+  const cy = h * 0.54;
+  const spanX = Math.min(w * 0.72, 390);
+  const leftX = w * 0.5 - spanX * 0.5;
 
-  // Isometric basis vectors (30 degrees)
-  const ix = s * 0.866;
-  const iy = s * 0.5;
-  const iz = s;
+  // Dataflow highway rails connecting 3 tensor transformation gates
+  for (const lane of [-18, 0, 18]) {
+    g.moveTo(leftX - 18, cy + lane)
+      .lineTo(leftX + spanX + 18, cy + lane)
+      .stroke({ width: 1.1, color: 0xff6f00, alpha: 0.35 });
+  }
 
-  const iso = (x: number, y: number, z: number): [number, number] => [
-    cx + (x - y) * ix,
-    cy + (x + y) * iy - z * iz,
-  ];
-
-  // Draw an isometric unit voxel/prism at grid coords (x, y, z)
-  const drawIsoBox = (
-    x: number,
-    y: number,
-    z: number,
-    dx: number,
-    dy: number,
-    dz: number,
-    glow = 0,
-  ) => {
-    const topCol = glow > 0.5 ? 0xffd54f : 0xffa800;
-    const leftCol = glow > 0.5 ? 0xff9800 : 0xff6f00;
-    const rightCol = glow > 0.5 ? 0xf57c00 : 0xd84315;
-
-    // Top face (z + dz)
-    const [t0x, t0y] = iso(x, y, z + dz);
-    const [t1x, t1y] = iso(x + dx, y, z + dz);
-    const [t2x, t2y] = iso(x + dx, y + dy, z + dz);
-    const [t3x, t3y] = iso(x, y + dy, z + dz);
-    g.poly([t0x, t0y, t1x, t1y, t2x, t2y, t3x, t3y])
-      .fill({ color: topCol, alpha: 1 })
-      .stroke({ width: 0.8, color: 0xffe082, alpha: 0.45 });
-
-    // Left-front face (y + dy)
-    const [l0x, l0y] = iso(x, y + dy, z + dz);
-    const [l1x, l1y] = iso(x + dx, y + dy, z + dz);
-    const [l2x, l2y] = iso(x + dx, y + dy, z);
-    const [l3x, l3y] = iso(x, y + dy, z);
-    g.poly([l0x, l0y, l1x, l1y, l2x, l2y, l3x, l3y]).fill({ color: leftCol, alpha: 1 });
-
-    // Right-front face (x + dx)
-    const [r0x, r0y] = iso(x + dx, y, z + dz);
-    const [r1x, r1y] = iso(x + dx, y + dy, z + dz);
-    const [r2x, r2y] = iso(x + dx, y + dy, z);
-    const [r3x, r3y] = iso(x + dx, y, z);
-    g.poly([r0x, r0y, r1x, r1y, r2x, r2y, r3x, r3y]).fill({ color: rightCol, alpha: 1 });
+  // Isometric wireframe tensor cube helper
+  const drawTensorCube = (cx: number, y: number, s: number, col: number, fillAlpha: number) => {
+    const ix = s * 0.866;
+    const iy = s * 0.48;
+    // Top diamond
+    g.poly([cx, y - s, cx + ix, y - s + iy, cx, y - s + iy * 2, cx - ix, y - s + iy])
+      .fill({ color: col, alpha: fillAlpha })
+      .stroke({ width: 1.3, color: col, alpha: 0.95 });
+    // Left face
+    g.poly([cx - ix, y - s + iy, cx, y - s + iy * 2, cx, y + iy * 2, cx - ix, y + iy])
+      .fill({ color: col, alpha: fillAlpha * 0.65 })
+      .stroke({ width: 1.2, color: col, alpha: 0.9 });
+    // Right face
+    g.poly([cx + ix, y - s + iy, cx, y - s + iy * 2, cx, y + iy * 2, cx + ix, y + iy])
+      .fill({ color: col, alpha: fillAlpha * 0.4 })
+      .stroke({ width: 1.2, color: col, alpha: 0.9 });
   };
 
-  // Official TensorFlow isometric "T" (left wing) + "F" (right wing) built from crisp isometric blocks
-  const wave = (phase: number) => (Math.sin(t * 4.2 - phase) > 0.65 ? 1 : 0);
+  // 3 Isometric matrix operator planes along the dataflow pipeline
+  const gateFracs = [0.22, 0.52, 0.82];
+  for (let i = 0; i < gateFracs.length; i++) {
+    const gx = leftX + gateFracs[i]! * spanX;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3.8 - i * 1.4);
+    g.poly([gx - 12, cy - 48, gx + 14, cy - 34, gx + 14, cy + 46, gx - 12, cy + 32])
+      .fill({ color: 0x16111c, alpha: 0.72 })
+      .stroke({ width: 1.5, color: pulse > 0.6 ? 0x39ff14 : 0xff8f00, alpha: 0.85 });
+  }
 
-  // Center spine rising from z=-2.2 to z=+2.2
-  drawIsoBox(-0.5, -0.5, -2.2, 1, 1, 1.4, wave(2.4));
-  drawIsoBox(-0.5, -0.5, -0.8, 1, 1, 1.6, wave(1.6));
-  drawIsoBox(-0.5, -0.5, 0.8, 1, 1, 1.5, wave(0.6));
-
-  // Left T-arm extending along +y (bottom-left visual direction)
-  drawIsoBox(-0.5, 0.5, 1.3, 1, 2.2, 1.0, wave(0.0));
-
-  // Right F-top bar extending along +x (bottom-right visual direction)
-  drawIsoBox(0.5, -0.5, 1.3, 2.3, 1, 1.0, wave(0.2));
-
-  // Right F-middle stub extending along +x
-  drawIsoBox(0.5, -0.5, -0.2, 1.5, 1, 0.9, wave(1.2));
-
-  // Orbiting glowing tensor spark dots flowing through the sculpture
-  for (let i = 0; i < 4; i++) {
-    const u = (((t * 0.8 + i * 0.25) % 1) + 1) % 1;
-    const [px, py] = iso(0.5 + u * 2.5, -0.5, 1.8 - u * 3.2);
-    g.circle(px, py, 3.2).fill({ color: 0xfff59d, alpha: Math.sin(u * Math.PI) });
+  // Streaming 3D tensor blocks transforming size & rank as they pass through operator gates
+  for (let i = 0; i < 5; i++) {
+    const u = (((t * 0.34 + i / 5) % 1) + 1) % 1;
+    const tx = leftX - 10 + u * (spanX + 20);
+    const ty = cy + Math.sin(u * Math.PI * 2 + i) * 14;
+    const cubeSize = u < 0.35 ? 16 : u < 0.68 ? 13 : 10;
+    const col = u < 0.35 ? 0xffa800 : u < 0.68 ? 0xff6f00 : 0x39ff14;
+    drawTensorCube(tx, ty, cubeSize, col, 0.22);
   }
 }
 
@@ -928,95 +860,114 @@ function drawAiSklearn({ g, w, h, t }: SceneFrameCtx): void {
 }
 
 /**
- * 10. AI: DIFFUSERS — Hugging Face / Diffusers denoising cycle: Gaussian noise
- * particles swirl and converge step-by-step into the glowing golden Hugging Face
- * smiley emblem (with rosy cheeks & hugging hands) before diffusing again.
+ * 10. AI: DIFFUSERS — Visual Denoising Diffusion Process (x_T -> x_0 -> x_T):
+ * A 24x16 latent pixel frame progressively denoises from pure Gaussian static
+ * into a crisp retro synthwave sunset-over-mountains scene, paired with a live
+ * noise-schedule progress bar (100% original, no trademarked logo).
  */
 function drawAiDiffusers({ g, w, h, t }: SceneFrameCtx): void {
-  const cx = w * 0.5;
-  const cy = h * 0.53;
-  const r = Math.min(h * 0.28, 52);
+  const cols = 24;
+  const rows = 15;
+  const cell = Math.min(Math.floor((w * 0.52) / cols), Math.floor((h * 0.64) / rows), 11);
+  const frameW = cols * cell;
+  const frameH = rows * cell;
+  const fx = (w - frameW) * 0.5;
+  const fy = h * 0.46 - frameH * 0.5;
 
-  // Smooth denoising progress: 0 = crisp denoised HF logo (held clearly!), 1 = noisy latent cloud
-  const cycle = Math.sin(t * 1.5 + 1.1);
-  const noise = Math.max(0, Math.min(1, (-cycle + 0.15) * 0.85)); // stays mostly denoised & recognizable!
-  const clarity = 1 - noise;
-
-  // Swirling Gaussian latent noise cloud around & converging into the emblem
-  const pCount = 44;
-  const palette = [0xffd21e, 0xff9d00, 0x39ff14, 0x7834ff, 0x24e5ff];
-  for (let i = 0; i < pCount; i++) {
-    const a0 = (i / pCount) * Math.PI * 2;
-    const rad = r * (0.25 + (((i * 37) % 100) / 100) * 0.85);
-    const targetX = cx + Math.cos(a0) * rad;
-    const targetY = cy + Math.sin(a0) * rad;
-    const swirlA = a0 + noise * 3.4 + t * 0.6;
-    const spread = noise * (95 + (i % 5) * 18);
-    const px = targetX + Math.cos(swirlA) * spread;
-    const py = targetY + Math.sin(swirlA) * spread * 0.65;
-    const alpha = 0.25 + noise * 0.72;
-    g.rect(px - 2.2, py - 2.2, 4.4, 4.4).fill({
-      color: palette[i % palette.length]!,
-      alpha,
-    });
+  // Cyclic denoising schedule: smooth hold at crisp x_0, forward diffuse to x_T, reverse denoise back to x_0
+  const phase = (t * 0.22) % 1;
+  let sigma: number; // 0 = clean x_0, 1 = pure Gaussian noise x_T
+  if (phase < 0.25) {
+    sigma = 0; // hold clean denoised image
+  } else if (phase < 0.55) {
+    const u = (phase - 0.25) / 0.3;
+    sigma = u * u * (3 - 2 * u); // forward diffusion: adding noise
+  } else if (phase < 0.68) {
+    sigma = 1; // pure latent Gaussian static
+  } else {
+    const u = (phase - 0.68) / 0.32;
+    sigma = 1 - u * u * (3 - 2 * u); // reverse denoising: x_T -> x_0
   }
 
-  // Crisp glowing Hugging Face golden emblem emerging cleanly as denoising converges
-  if (clarity > 0.08) {
-    // Golden face circle
-    g.circle(cx, cy, r)
-      .fill({ color: 0xffd21e, alpha: clarity })
-      .stroke({ width: 2.2, color: 0xd98a00, alpha: clarity });
+  // Subtle latent frame bezel
+  g.rect(fx - 5, fy - 5, frameW + 10, frameH + 10)
+    .fill({ color: 0x050508, alpha: 0.96 })
+    .stroke({ width: 1.5, color: sigma < 0.25 ? 0x39ff14 : 0xff6a00, alpha: 0.85 });
 
-    // Rosy cheeks
-    for (const side of [-1, 1]) {
-      g.ellipse(cx + side * r * 0.52, cy + r * 0.08, r * 0.17, r * 0.12).fill({
-        color: 0xff7b6b,
-        alpha: clarity * 0.72,
+  // Deterministic pixel noise hash animated cleanly at discrete diffusion timesteps (~12 steps/sec)
+  const stepTick = Math.floor(t * 12);
+  const hash = (a: number, b: number, c: number): number => {
+    const v = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453;
+    return v - Math.floor(v);
+  };
+
+  // Render target x_0 (retro 80s glowing sun over dark purple/indigo wireframe mountains) blended with Gaussian noise
+  for (let r = 0; r < rows; r++) {
+    const ny = r / (rows - 1); // 0 top -> 1 bottom
+    for (let c = 0; c < cols; c++) {
+      const nx = c / (cols - 1); // 0 left -> 1 right
+
+      // Clean target image x_0 RGB in [0..255]:
+      let tr: number;
+      let tg: number;
+      let tb: number;
+
+      // Mountain ridge height curve across x
+      const mtnY =
+        0.64 - Math.max(0, 0.26 - Math.abs(nx - 0.28) * 1.15, 0.32 - Math.abs(nx - 0.72) * 1.05);
+      // Glowing sun disc centered at (0.5, 0.42)
+      const sunDist = Math.hypot((nx - 0.5) * 1.55, ny - 0.42);
+
+      if (ny >= mtnY) {
+        // Dark purple-indigo mountains with bright neon ridge highlight
+        const onRidge = ny - mtnY < 0.08;
+        tr = onRidge ? 255 : 44 + (1 - ny) * 45;
+        tg = onRidge ? 110 : 18 + (1 - ny) * 20;
+        tb = onRidge ? 220 : 112 + (1 - ny) * 75;
+      } else if (sunDist < 0.24) {
+        // Retro amber-gold gradient sun
+        const k = (ny - 0.18) / 0.45;
+        tr = 255;
+        tg = Math.max(60, 238 - k * 175);
+        tb = Math.max(15, 95 - k * 80);
+      } else {
+        // Deep retro twilight sky
+        tr = 16 + ny * 68;
+        tg = 10 + ny * 18;
+        tb = 42 + (1 - ny) * 44;
+      }
+
+      // Additive isotropic noise blended via sqrt(1 - sigma^2) * x_0 + sigma * eps
+      const nr = hash(c, r, stepTick * 3 + 1) * 255;
+      const ng = hash(c, r, stepTick * 3 + 2) * 255;
+      const nb = hash(c, r, stepTick * 3 + 3) * 255;
+
+      const signalW = Math.sqrt(Math.max(0, 1 - sigma * sigma));
+      const cr = tr * signalW + nr * sigma;
+      const cg = tg * signalW + ng * sigma;
+      const cb = tb * signalW + nb * sigma;
+
+      g.rect(fx + c * cell, fy + r * cell, cell - 1, cell - 1).fill({
+        color: rgbHex(cr, cg, cb),
+        alpha: 0.98,
       });
     }
-
-    // Happy curved smiling eyes (^ ^)
-    for (const side of [-1, 1]) {
-      const ex = cx + side * r * 0.34;
-      const ey = cy - r * 0.14;
-      g.moveTo(ex - r * 0.16, ey + r * 0.04)
-        .lineTo(ex, ey - r * 0.14)
-        .lineTo(ex + r * 0.16, ey + r * 0.04)
-        .stroke({ width: 3.4, color: 0x261a08, alpha: clarity, cap: "round", join: "round" });
-    }
-
-    // Big cheerful open smile
-    const smilePts: number[] = [cx - r * 0.36, cy + r * 0.12];
-    for (let i = 0; i <= 12; i++) {
-      const a = (i / 12) * Math.PI;
-      smilePts.push(cx - Math.cos(a) * r * 0.36, cy + r * 0.12 + Math.sin(a) * r * 0.36);
-    }
-    g.poly(smilePts).fill({ color: 0x3b220a, alpha: clarity });
-    // Little red tongue inside smile
-    g.ellipse(cx, cy + r * 0.36, r * 0.16, r * 0.09).fill({ color: 0xff4d6d, alpha: clarity });
-
-    // Iconic two open hugging hands flanking the lower cheeks
-    const handWave = Math.sin(t * 5) * 3;
-    for (const side of [-1, 1]) {
-      const hx = cx + side * r * 0.78;
-      const hy = cy + r * 0.44 + handWave * side;
-      g.circle(hx, hy, r * 0.24)
-        .fill({ color: 0xffbf00, alpha: clarity })
-        .stroke({ width: 1.6, color: 0xb36b00, alpha: clarity });
-      // Cute fanned fingers
-      for (let f = -1; f <= 1; f++) {
-        g.circle(hx + side * (f * 4 + 4), hy - r * 0.24 + Math.abs(f) * 3, r * 0.09).fill({
-          color: 0xffd21e,
-          alpha: clarity,
-        });
-      }
-    }
   }
+
+  // Bottom noise-schedule progress bar (shows current denoising level sigma_t)
+  const barY = fy + frameH + 14;
+  g.rect(fx, barY, frameW, 6)
+    .fill({ color: 0x0b0a12, alpha: 1 })
+    .stroke({ width: 1, color: 0x4b4156, alpha: 0.9 });
+  const fillW = Math.max(2, frameW * (1 - sigma));
+  g.rect(fx + 1, barY + 1, fillW - 2, 4).fill({
+    color: sigma < 0.25 ? 0x39ff14 : 0xff6a00,
+    alpha: 0.95,
+  });
 }
 
 export const ECOSYSTEM_SCENE_DRAWERS: Record<string, (ctx: SceneFrameCtx) => void> = {
-  "docker-whale": drawDockerWhale,
+  "docker-containers": drawDockerContainers,
   "linux-tux": (ctx) => drawTuxMascot(ctx, false),
   "linux-tux-builder": (ctx) => drawTuxMascot(ctx, true),
   "matlab-membrane": drawMatlabMembrane,
