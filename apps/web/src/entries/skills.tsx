@@ -44,7 +44,6 @@ function SkillsApp() {
     ? findSkillWithSection(initialSkillParam).skill.id
     : "python";
 
-  const [expandedSkills, setExpandedSkills] = createSignal<Record<string, boolean>>({});
   const [selectedSkillId, setSelectedSkillId] = createSignal<string>(initialSkillId);
   const [authFilter, setAuthFilter] = createSignal<AuthorshipFilter>("all");
   const [autoCycle, setAutoCycle] = createSignal<boolean>(false);
@@ -88,10 +87,6 @@ function SkillsApp() {
       next[sec.id] = open;
     }
     setExpandedSections(next);
-  };
-
-  const toggleSkillDrawer = (skillId: string) => {
-    setExpandedSkills((prev) => ({ ...prev, [skillId]: !prev[skillId] }));
   };
 
   onMount(() => {
@@ -201,28 +196,6 @@ function SkillsApp() {
               <div class="skills-monitor__hud-br" aria-hidden="true">
                 {selectedEntry().skill.name.toUpperCase()} · 60HZ
               </div>
-            </div>
-
-            {/* Direct 8-Channel Mechanical Push-Button Bank for Core Language Animations */}
-            <div class="skills-channel-bank" role="group" aria-label="Language animations">
-              <For each={CORE_LANGUAGES}>
-                {(lang) => (
-                  <button
-                    type="button"
-                    class="channel-key"
-                    data-active={selectedSkillId() === lang.id}
-                    onClick={() => {
-                      setAutoCycle(false);
-                      selectSkill(lang, SKILL_SECTIONS[0]!);
-                    }}
-                  >
-                    <span class="channel-key__code">{lang.code}</span>
-                    <span class="channel-key__name">
-                      {lang.id === "jsts" ? "JS / TS" : lang.name}
-                    </span>
-                  </button>
-                )}
-              </For>
             </div>
           </div>
 
@@ -403,7 +376,6 @@ function SkillsApp() {
                       <For each={section.items}>
                         {(skill) => {
                           const isSelected = () => selectedSkillId() === skill.id;
-                          const isDrawerOpen = () => Boolean(expandedSkills()[skill.id]);
                           const matches = () => skillMatchesFilter(skill);
                           const hasProjects = () =>
                             section.id === "languages" && Boolean(skill.projects?.length);
@@ -414,94 +386,38 @@ function SkillsApp() {
                               classList={{
                                 "skill-cell--active": isSelected(),
                                 "skill-cell--dim": !matches(),
-                                "skill-cell--expanded": isDrawerOpen(),
                               }}
                             >
-                              <div class="skill-cell__row">
-                                <button
-                                  type="button"
-                                  class="skill-chip"
-                                  data-active={isSelected()}
-                                  onClick={() => {
-                                    setAutoCycle(false);
-                                    selectSkill(skill, section);
-                                  }}
-                                >
-                                  <span class="skill-chip__head">
-                                    <span class="skill-chip__code">
-                                      {skill.code ?? section.code}
-                                    </span>
-                                    <span class="skill-chip__indicators">
-                                      <Show when={skill.animationId}>
-                                        <span class="skill-chip__anim-dot" />
-                                      </Show>
-                                      <Show when={hasProjects()}>
-                                        <For each={skill.projects}>
-                                          {(p) => (
-                                            <span
-                                              class="auth-pip"
-                                              data-auth={p.authorship}
-                                              title={`${p.name} (${p.authorship})`}
-                                            />
-                                          )}
-                                        </For>
-                                      </Show>
-                                    </span>
+                              <button
+                                type="button"
+                                class="skill-chip"
+                                data-active={isSelected()}
+                                onClick={() => {
+                                  setAutoCycle(false);
+                                  selectSkill(skill, section);
+                                }}
+                              >
+                                <span class="skill-chip__head">
+                                  <span class="skill-chip__code">{skill.code ?? section.code}</span>
+                                  <span class="skill-chip__indicators">
+                                    <Show when={skill.animationId}>
+                                      <span class="skill-chip__anim-dot" />
+                                    </Show>
+                                    <Show when={hasProjects()}>
+                                      <For each={skill.projects}>
+                                        {(p) => (
+                                          <span
+                                            class="auth-pip"
+                                            data-auth={p.authorship}
+                                            title={`${p.name} (${p.authorship})`}
+                                          />
+                                        )}
+                                      </For>
+                                    </Show>
                                   </span>
-                                  <span class="skill-chip__name">{skill.name}</span>
-                                </button>
-
-                                <Show when={hasProjects()}>
-                                  <button
-                                    type="button"
-                                    class="skill-cell__expand"
-                                    aria-expanded={isDrawerOpen()}
-                                    aria-label={`Toggle projects for ${skill.name}`}
-                                    onClick={() => {
-                                      selectSkill(skill, section);
-                                      toggleSkillDrawer(skill.id);
-                                    }}
-                                  >
-                                    {isDrawerOpen() ? "−" : "+"}
-                                  </button>
-                                </Show>
-                              </div>
-
-                              <Show when={isDrawerOpen() && hasProjects()}>
-                                <div class="skill-cell__drawer">
-                                  <ul class="skill-cell__projects">
-                                    <For each={skill.projects}>
-                                      {(proj) => (
-                                        <li>
-                                          <div class="skill-cell__proj-head">
-                                            <Show
-                                              when={proj.url}
-                                              fallback={<span>{proj.name}</span>}
-                                            >
-                                              {(href) => (
-                                                <a
-                                                  class="skill-cell__proj-link"
-                                                  href={href()}
-                                                  target="_blank"
-                                                  rel="noopener noreferrer"
-                                                >
-                                                  {proj.name} ↗
-                                                </a>
-                                              )}
-                                            </Show>
-                                            <span class="auth-tag" data-auth={proj.authorship}>
-                                              {AUTHORSHIP_LABELS[proj.authorship]}
-                                            </span>
-                                          </div>
-                                          <Show when={proj.summary}>
-                                            <small>{proj.summary}</small>
-                                          </Show>
-                                        </li>
-                                      )}
-                                    </For>
-                                  </ul>
-                                </div>
-                              </Show>
+                                </span>
+                                <span class="skill-chip__name">{skill.name}</span>
+                              </button>
                             </div>
                           );
                         }}
