@@ -2,7 +2,6 @@
 
 .skills-console {
   position: relative;
-  min-height: calc(100dvh - 86px);
   padding: 12px 0.7rem 1.4rem 1.45rem;
   background:
     radial-gradient(circle at 22% 14%, rgba($eva-purple, 0.14), transparent 46%),
@@ -57,7 +56,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: stretch;
-    font-size: 0.68rem;
+    font-size: $fs-micro;
     letter-spacing: 0.09em;
     text-transform: uppercase;
   }
@@ -98,6 +97,7 @@
   }
 
   &__jp {
+    margin-left: auto;
     padding: 0.22rem 0.6rem;
     background: rgba($nerv-red, 0.18);
     color: $nerv-red;
@@ -126,8 +126,8 @@
     gap: 0.5rem;
     background: $bg-recess;
     border-bottom: 1px solid $nerv-amber;
-    padding: 0.24rem 0.48rem;
-    font-size: 0.66rem;
+    padding: 0.24rem 0.5rem;
+    font-size: $fs-micro;
     font-weight: 700;
     letter-spacing: 0.1em;
     color: $nerv-gold;
@@ -157,7 +157,7 @@
     background: $nerv-amber;
     color: $bg-void;
     padding: 0.04rem 0.34rem;
-    font-size: 0.6rem;
+    font-size: $fs-micro;
     font-weight: 700;
   }
 }
@@ -165,7 +165,7 @@
 // Mechanical Beveled Hardware Push-Buttons
 .hw-btn {
   font: inherit;
-  font-size: 0.64rem;
+  font-size: $fs-micro;
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -179,13 +179,12 @@
   cursor: pointer;
 
   &--xs {
-    font-size: 0.58rem;
+    font-size: $fs-micro;
     padding: 0.1rem 0.38rem;
     border-width: 1px;
   }
 
-  &:hover,
-  &:focus-visible {
+  @include hover-focus {
     color: $nerv-gold;
     border-top-color: $nerv-amber;
     border-left-color: $nerv-amber;
@@ -211,7 +210,7 @@
   }
 
   &[data-active="true"][data-auth="ai-assisted"] {
-    background: $nerv-amber;
+    background: $nerv-gold;
     color: $bg-void;
   }
 
@@ -224,9 +223,17 @@
 // Upper Split Workstation (Optical Monitor + Target Dossier)
 .skills-workstation {
   display: grid;
-  grid-template-columns: minmax(0, 1.48fr) minmax(300px, 0.92fr);
+  grid-template-columns: minmax(0, 1.48fr) minmax(21.429rem, 0.92fr);
+  // One fixed row: the dossier scrolls inside it, so picking a skill never moves the racks below.
+  grid-template-rows: minmax(0, 1fr);
+  height: 31rem;
   gap: 0.55rem;
-  align-items: stretch;
+  // Clears the pinned header when a pick scrolls the workstation back into view.
+  scroll-margin-top: calc(var(--hud-h, 0px) + 0.5rem);
+
+  > * {
+    min-height: 0;
+  }
 }
 
 .skills-monitor {
@@ -238,14 +245,14 @@
 
   &__scene {
     color: $eva-green;
-    font-size: 0.62rem;
+    font-size: $fs-micro;
     text-shadow: 0 0 6px rgba($eva-green, 0.45);
   }
 
   &__viewport {
     position: relative;
     flex: 1 1 auto;
-    min-height: 280px;
+    min-height: 20rem;
     margin: 0.42rem;
     background: radial-gradient(ellipse at 50% 48%, rgba(#161228, 0.85) 0%, #020205 78%), #020204;
     border: 2px solid $border-hard;
@@ -285,7 +292,7 @@
 
     img {
       width: auto;
-      height: 112px;
+      height: 8rem;
       display: block;
       user-select: none;
     }
@@ -296,7 +303,7 @@
     position: absolute;
     z-index: 2;
     pointer-events: none;
-    font-size: 0.58rem;
+    font-size: $fs-micro;
     letter-spacing: 0.1em;
     padding: 0.1rem 0.34rem;
     background: rgba($bg-void, 0.72);
@@ -325,6 +332,8 @@
     flex-direction: column;
     gap: 0.48rem;
     flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
   }
 
   &__head {
@@ -338,16 +347,16 @@
 
   &__code {
     display: block;
-    font-size: 0.58rem;
+    font-size: $fs-micro;
     letter-spacing: 0.1em;
     color: $nerv-amber;
     font-weight: 700;
   }
 
   &__name {
-    margin: 0.12rem 0 0;
+    margin: 0.2rem 0 0;
     font-family: $font-display;
-    font-size: 1.45rem;
+    font-size: 1.6rem;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: $ink-primary;
@@ -355,7 +364,7 @@
   }
 
   &__mode {
-    font-size: 0.58rem;
+    font-size: $fs-micro;
     font-weight: 700;
     letter-spacing: 0.08em;
     padding: 0.14rem 0.36rem;
@@ -375,7 +384,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 0.6rem;
+    font-size: $fs-micro;
     font-weight: 700;
     letter-spacing: 0.1em;
     color: $nerv-gold;
@@ -384,7 +393,7 @@
   }
 
   &__empty {
-    font-size: 0.64rem;
+    font-size: $fs-micro;
     letter-spacing: 0.1em;
     color: rgba($ink-dim, 0.72);
     padding: 0.55rem 0.5rem;
@@ -398,12 +407,12 @@
   width: 100%;
   border-collapse: collapse;
   border: 1px solid $border-hard;
-  font-size: 0.64rem;
+  font-size: $fs-small;
   letter-spacing: 0.08em;
 
   th,
   td {
-    padding: 0.24rem 0.46rem;
+    padding: 0.32rem 0.5rem;
     border-bottom: 1px solid $border-hard;
   }
 
@@ -417,7 +426,7 @@
     color: $nerv-amber;
     background: $bg-recess;
     border-right: 1px solid $border-hard;
-    width: 34%;
+    width: 30%;
   }
 
   td {
@@ -435,16 +444,24 @@
   display: flex;
   flex-direction: column;
   gap: 0.24rem;
-  max-height: 215px;
+  max-height: 15.357rem;
   overflow-y: auto;
   padding-right: 0.2rem;
 }
 
 .project-ref {
-  padding: 0.26rem 0.44rem;
+  padding: 0.36rem 0.5rem;
   background: $bg-recess;
   border: 1px solid $border-hard;
   border-left: 2px solid $eva-purple;
+
+  &[data-auth="human"] {
+    border-left-color: $eva-green;
+  }
+
+  &[data-auth="ai-assisted"] {
+    border-left-color: $nerv-gold;
+  }
 
   &__top {
     display: flex;
@@ -454,7 +471,7 @@
   }
 
   &__name {
-    font-size: 0.74rem;
+    font-size: 0.93rem;
     color: $ink-primary;
     letter-spacing: 0.03em;
   }
@@ -464,14 +481,14 @@
     text-decoration: underline;
     text-decoration-color: rgba($nerv-amber, 0.55);
 
-    &:hover {
-      color: $eva-green;
+    @include hover {
+      color: $ink-primary;
     }
   }
 
   &__summary {
     margin: 0.22rem 0 0;
-    font-size: 0.68rem;
+    font-size: $fs-small;
     line-height: 1.35;
     color: $ink-dim;
   }
@@ -480,7 +497,7 @@
 // Crisp Industrial Authorship Stamp Badges (human | ai-assisted | vibe)
 .auth-tag {
   display: inline-block;
-  font-size: 0.56rem;
+  font-size: $fs-micro;
   font-weight: 700;
   letter-spacing: 0.1em;
   padding: 0.06rem 0.34rem;
@@ -501,7 +518,7 @@
   }
 
   &[data-auth="vibe"] {
-    color: #c29dff;
+    color: $vibe-text;
     border-color: rgba($eva-purple, 0.9);
     background: rgba($eva-purple, 0.22);
   }
@@ -515,7 +532,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.32rem 0.62rem;
-  font-size: 0.58rem;
+  font-size: $fs-micro;
   color: $ink-dim;
 
   &__title {
@@ -556,7 +573,7 @@
   }
 
   &__label {
-    font-size: 0.62rem;
+    font-size: $fs-micro;
     font-weight: 700;
     letter-spacing: 0.1em;
     color: $nerv-gold;
@@ -564,7 +581,9 @@
   }
 }
 
-// Dense Multi-Rack Expandable Subsections Wall (packs side-by-side on wide monitors)
+// Dense Multi-Rack Expandable Subsections Wall (packs side-by-side on wide monitors).
+// The original rack design, with type set at reading size: names 13px and up, codes and labels
+// never under the site's smallest label size, and a little more room in each cell.
 .skill-racks {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -593,13 +612,14 @@
 
   &__toggle {
     width: 100%;
+    padding-block: 0.34rem;
     border: 0;
     border-bottom: 1px solid $nerv-amber;
     cursor: pointer;
     font: inherit;
     text-align: left;
 
-    &:hover {
+    @include hover {
       background: #13101c;
     }
   }
@@ -607,19 +627,19 @@
   &__code {
     background: $nerv-amber;
     color: $bg-void;
-    padding: 0.04rem 0.32rem;
-    font-size: 0.6rem;
+    padding: 0.06rem 0.34rem;
+    font-size: $fs-micro;
     font-weight: 700;
   }
 
   &__name {
     color: $ink-primary;
-    font-size: 0.7rem;
+    font-size: 0.9rem;
   }
 
   &__jp {
     color: rgba($nerv-gold, 0.75);
-    font-size: 0.62rem;
+    font-size: $fs-small;
     font-weight: 400;
   }
 
@@ -631,17 +651,17 @@
   }
 
   &__count {
-    font-size: 0.6rem;
+    font-size: 0.8rem;
     color: $eva-green;
     letter-spacing: 0.08em;
   }
 
   &__switch {
-    width: 18px;
-    height: 16px;
+    width: 1.3rem;
+    height: 1.15rem;
     display: grid;
     place-items: center;
-    font-size: 0.76rem;
+    font-size: 0.8rem;
     line-height: 1;
     color: $ink-primary;
     background: linear-gradient(180deg, #272233 0%, #14111c 100%);
@@ -652,15 +672,17 @@
   }
 
   &__grid {
-    padding: 0.46rem;
+    padding: 0.5rem;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
-    gap: 0.38rem;
-    align-items: start;
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+    gap: 0.42rem;
+    align-items: stretch;
   }
 }
 
 .skill-cell {
+  // Grid, so the chip button fills a cell stretched to its row's height
+  display: grid;
   background: $bg-panel-alt;
   border-top: 1px solid $bevel-hi;
   border-left: 1px solid $bevel-hi;
@@ -675,16 +697,16 @@
       0 0 10px rgba($eva-green, 0.16);
   }
 
+  // Low enough to read as filtered out, high enough that the name still clears 4.5:1.
   &--dim {
-    opacity: 0.32;
+    opacity: 0.55;
   }
 }
 
 .skill-chip {
-  width: 100%;
   min-width: 0;
   text-align: left;
-  padding: 0.38rem 0.48rem;
+  padding: 0.48rem 0.6rem 0.55rem;
   border: 0;
   background: transparent;
   color: $ink-primary;
@@ -692,10 +714,12 @@
   cursor: pointer;
   display: flex;
   flex-direction: column;
-  gap: 0.14rem;
+  gap: 0.22rem;
+  transition: background-color 120ms ease;
 
-  &:hover .skill-chip__name {
-    color: $nerv-gold;
+  // Pointing at a skill lifts its cell; the name keeps its colour
+  @include hover {
+    background: rgba($ink-primary, 0.06);
   }
 
   &[data-active="true"] .skill-chip__name {
@@ -710,37 +734,39 @@
   }
 
   &__code {
-    font-size: 0.55rem;
+    font-size: $fs-micro;
     letter-spacing: 0.08em;
-    color: rgba($nerv-amber, 0.85);
+    color: $nerv-amber;
     font-weight: 700;
   }
 
   &__indicators {
     display: inline-flex;
     align-items: center;
-    gap: 0.2rem;
+    gap: 0.22rem;
   }
 
+  // "Has a 2D scene": a play triangle, so it is told from the square project marks by shape
   &__anim-dot {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 8px;
     background: $eva-green;
-    box-shadow: 0 0 5px rgba($eva-green, 0.9);
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
   }
 
   &__name {
-    font-size: 0.76rem;
+    font-size: 0.95rem;
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1.25;
     letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
     color: $ink-primary;
   }
 }
 
 .auth-pip {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border: 1px solid rgba(255, 255, 255, 0.35);
 
   &[data-auth="human"] {
@@ -748,11 +774,25 @@
   }
 
   &[data-auth="ai-assisted"] {
-    background: $nerv-amber;
+    background: $nerv-gold;
   }
 
   &[data-auth="vibe"] {
     background: $eva-purple;
+  }
+}
+
+// What the marks on a skill mean; the project colours are the authorship keys beside it.
+.skill-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: $fs-micro;
+  letter-spacing: 0.08em;
+  color: $ink-dim;
+
+  & + & {
+    margin-left: 0.5rem;
   }
 }
 
@@ -761,9 +801,10 @@
     padding: 12px 0.45rem 1.2rem 1.05rem;
   }
 
+  // minmax(0, …): a bare 1fr track cannot shrink below the stage canvas's pixel width while the window narrows.
   .skills-workstation,
   .skill-racks {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .skill-rack:nth-child(1),
@@ -773,16 +814,42 @@
     grid-column: auto;
   }
 
-  .skill-rack:nth-child(1) .skill-rack__grid,
-  .skill-rack:nth-child(4) .skill-rack__grid {
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  .skill-rack:nth-child(n) .skill-rack__grid {
+    grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  }
+
+  // Stacked: the dossier keeps one height and scrolls as a whole, so the racks below stay put.
+  .skills-workstation {
+    grid-template-rows: none;
+    height: auto;
+  }
+
+  .skills-inspector {
+    height: 20rem;
+  }
+
+  .project-ref-list {
+    max-height: none;
+    overflow-y: visible;
   }
 
   .skills-monitor__viewport {
-    height: 215px;
+    height: 15.357rem;
   }
 
   .skills-rail__cell--wide {
+    display: none;
+  }
+}
+
+// Phones: every rack is the same two-column grid, with cells in a row sharing one height.
+@media (max-width: $bp-sm) {
+  .skill-rack:nth-child(n) .skill-rack__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  // The channel name is repeated inside the viewport and in the inspector; the bar has no room for it here.
+  .skills-monitor__scene {
     display: none;
   }
 }

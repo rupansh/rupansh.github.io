@@ -363,17 +363,23 @@ export async function mountSkillStage(container: HTMLElement): Promise<SkillStag
   renderScene(0);
   app.render();
 
-  app.ticker.add((ticker) => {
-    const dt = Math.min(ticker.deltaMS / 1000, 0.05);
-    renderScene(dt);
-  });
+  // Reduced motion: one still frame per skill instead of a running scene.
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (still) {
+    app.ticker.stop();
+  } else {
+    app.ticker.add((ticker) => {
+      const dt = Math.min(ticker.deltaMS / 1000, 0.05);
+      renderScene(dt);
+    });
+  }
 
   return {
     setActiveSkill: (sceneId) => {
       const next = sceneId ?? "python-slither";
       if (next !== activeId) {
         activeId = next;
-        switchFlash = 1;
+        switchFlash = still ? 0 : 1;
         renderScene(0);
         app.render();
       }
