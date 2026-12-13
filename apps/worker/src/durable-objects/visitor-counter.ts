@@ -23,6 +23,11 @@ export class VisitorCounterDO extends DurableObject<Env> {
   private stateCache: CounterState | null = null;
   private loadingPromise: Promise<CounterState> | null = null;
 
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+
   private async loadState(): Promise<CounterState> {
     if (this.stateCache) {
       return this.stateCache;

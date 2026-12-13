@@ -3,13 +3,13 @@ import type { NowPlayingEvent, NowPlayingSnapshot, NowPlayingTrack } from "@port
 import type { Env } from "../env.ts";
 
 const MIN_PLAY_DURATION_FOR_CACHE_MS = 30_000;
-const RECHECK_DELAY_MS = 30_000;
 const IDLE_REPOLL_MS = 60_000;
 const ACTIVE_VISITOR_WINDOW_MS = 60_000;
-const SONG_END_GRACE_MS = 1_500;
+const SONG_END_GRACE_MS = 2_500;
+const TRACK_END_RETRY_MS = 5_000;
 
 /** Concrete upstream Spotify rate-limit guardrails. */
-const MIN_UPSTREAM_INTERVAL_MS = 15_000;
+const MIN_UPSTREAM_INTERVAL_MS = 10_000;
 const RATE_WINDOW_MS = 5 * 60 * 1000;
 const MAX_UPSTREAM_CALLS_PER_WINDOW = 18;
 
@@ -51,10 +51,10 @@ interface SpotifyApiResponse {
   } | null;
 }
 
-function emptySnapshot(now: number): NowPlayingSnapshot {
+function idleSnapshot(now: number, lastTrack: NowPlayingTrack | null = null): NowPlayingSnapshot {
   return {
     isPlaying: false,
-    track: null,
+    track: lastTrack,
     fetchedAt: now,
     expiresAt: null,
   };
@@ -68,6 +68,12 @@ export class SpotifyNowPlayingDO extends DurableObject<Env> {
   private retryAfterUntil = 0;
   private fetchInFlight: Promise<void> | null = null;
 
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    // Answer client heartbeat pings at the edge without waking the DO from hibernation.
+    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+
   private hasActiveAudience(now: number): boolean {
     return (
       this.ctx.getWebSockets().length > 0 ||
@@ -80,14 +86,11 @@ export class SpotifyNowPlayingDO extends DurableObject<Env> {
       return this.snapshotCache;
     }
     const stored = await this.ctx.storage.get<NowPlayingSnapshot>(SNAPSHOT_STORAGE_KEY);
-    this.snapshotCache = stored ?? emptySnapshot(0);
+    this.snapshotCache = stored ?? idleSnapshot(0);
     return this.snapshotCache;
   }
 
-  private async saveAndBroadcast(snapshot: NowPlayingSnapshot): Promise<void> {
-    this.snapshotCache = snapshot;
-    await this.ctx.storage.put(SNAPSHOT_STORAGE_KEY, snapshot);
-
+  private broadcastSnapshot(snapshot: NowPlayingSnapshot): void {
     const payload: NowPlayingEvent = { type: "now_playing", data: snapshot };
     const serialized = JSON.stringify(payload);
     for (const ws of this.ctx.getWebSockets()) {
@@ -97,6 +100,12 @@ export class SpotifyNowPlayingDO extends DurableObject<Env> {
         // Socket closed; cleaned up in webSocketClose/webSocketError.
       }
     }
+  }
+
+  private async saveAndBroadcast(snapshot: NowPlayingSnapshot): Promise<void> {
+    this.snapshotCache = snapshot;
+    await this.ctx.storage.put(SNAPSHOT_STORAGE_KEY, snapshot);
+    this.broadcastSnapshot(snapshot);
   }
 
   private isSnapshotValid(snapshot: NowPlayingSnapshot, now: number): boolean {
@@ -127,12 +136,17 @@ export class SpotifyNowPlayingDO extends DurableObject<Env> {
     return earliest;
   }
 
-  private async scheduleAlarmAt(targetEpochMs: number): Promise<void> {
-    const existing = await this.ctx.storage.getAlarm();
-    if (existing !== null && existing <= targetEpochMs) {
-      return;
+  private async scheduleAlarmAt(targetEpochMs: number, force = false): Promise<void> {
+    const now = Date.now();
+    const safeTarget = Math.max(targetEpochMs, now + 500);
+    if (!force) {
+      const existing = await this.ctx.storage.getAlarm();
+      // Ignore already-due/past alarms (e.g. the currently executing alarm).
+      if (existing !== null && existing > now && existing <= safeTarget) {
+        return;
+      }
     }
-    await this.ctx.storage.setAlarm(targetEpochMs);
+    await this.ctx.storage.setAlarm(safeTarget);
   }
 
   private async getAccessToken(now: number): Promise<string | null> {
@@ -197,7 +211,7 @@ export class SpotifyNowPlayingDO extends DurableObject<Env> {
         ]);
         const current = await this.getSnapshot();
         if (current.isPlaying) {
-          await this.saveAndBroadcast(emptySnapshot(now));
+          await this.saveAndBroadcast(idleSnapshot(now, current.track));
         }
       }
       return null;
@@ -292,18 +306,20 @@ export class SpotifyNowPlayingDO extends DurableObject<Env> {
     }
 
     if (response.status === 204 || !response.ok) {
-      await this.saveAndBroadcast(emptySnapshot(now));
+      const current = await this.getSnapshot();
+      await this.saveAndBroadcast(idleSnapshot(now, current.track));
       if (this.ctx.getWebSockets().length > 0) {
-        await this.scheduleAlarmAt(now + IDLE_REPOLL_MS);
+        await this.scheduleAlarmAt(now + IDLE_REPOLL_MS, true);
       }
       return;
     }
 
     const body = (await response.json()) as SpotifyApiResponse;
     if (!body.is_playing || !body.item) {
-      await this.saveAndBroadcast(emptySnapshot(now));
+      const current = await this.getSnapshot();
+      await this.saveAndBroadcast(idleSnapshot(now, current.track));
       if (this.ctx.getWebSockets().length > 0) {
-        await this.scheduleAlarmAt(now + IDLE_REPOLL_MS);
+        await this.scheduleAlarmAt(now + IDLE_REPOLL_MS, true);
       }
       return;
     }
@@ -311,18 +327,18 @@ export class SpotifyNowPlayingDO extends DurableObject<Env> {
     const progressMs = body.progress_ms ?? 0;
     const durationMs = body.item.duration_ms ?? 0;
 
-    // Rule: cache only when song has been playing for >30s; otherwise re-poll in ~30s.
+    // Rule: cache only when song has been playing for >30s; keep showing the last
+    // playing track while waiting so the widget never flashes empty between songs.
     if (progressMs < MIN_PLAY_DURATION_FOR_CACHE_MS) {
-      const waitMs = Math.max(RECHECK_DELAY_MS, MIN_PLAY_DURATION_FOR_CACHE_MS - progressMs);
-      const current = await this.getSnapshot();
-      if (!this.isSnapshotValid(current, now) && current.isPlaying) {
-        await this.saveAndBroadcast(emptySnapshot(now));
-      }
-      await this.scheduleAlarmAt(now + waitMs);
+      const waitMs = Math.max(
+        MIN_PLAY_DURATION_FOR_CACHE_MS - progressMs + 1_500,
+        MIN_UPSTREAM_INTERVAL_MS,
+      );
+      await this.scheduleAlarmAt(now + waitMs, true);
       return;
     }
 
-    const remainingMs = Math.max(durationMs - progressMs, 5_000);
+    const remainingMs = Math.max(durationMs - progressMs, TRACK_END_RETRY_MS);
     const expiresAt = now + remainingMs;
     const images = body.item.album?.images ?? [];
     // Prefer medium album art (~300px) to keep payload/image bandwidth lean.
@@ -347,7 +363,7 @@ export class SpotifyNowPlayingDO extends DurableObject<Env> {
     });
 
     // Re-poll right after song finishes (if anyone is still visiting when alarm fires).
-    await this.scheduleAlarmAt(expiresAt + SONG_END_GRACE_MS);
+    await this.scheduleAlarmAt(expiresAt + SONG_END_GRACE_MS, true);
   }
 
   private async ensureFreshForVisitor(): Promise<NowPlayingSnapshot> {
@@ -410,6 +426,22 @@ export class SpotifyNowPlayingDO extends DurableObject<Env> {
     if (message === "ping") {
       this.lastVisitorActivityAt = Date.now();
       ws.send("pong");
+    }
+  }
+
+  override async webSocketClose(ws: WebSocket): Promise<void> {
+    try {
+      ws.close();
+    } catch {
+      // Already closed.
+    }
+  }
+
+  override async webSocketError(ws: WebSocket): Promise<void> {
+    try {
+      ws.close();
+    } catch {
+      // Already closed.
     }
   }
 }

@@ -16,6 +16,10 @@ export function RotatingCdPlayer() {
 
   const isSpinning = () => Boolean(nowPlaying()?.isPlaying && nowPlaying()?.track);
   const track = () => nowPlaying()?.track ?? null;
+  const statusLabel = () => {
+    if (isSpinning()) return "NOW SPINNING";
+    return track() ? "LAST PLAYED" : "DECK IDLE";
+  };
 
   return (
     <div class="cd-widget" aria-live="polite">
@@ -29,7 +33,7 @@ export function RotatingCdPlayer() {
         </Show>
       </div>
       <div class="cd-widget__meta">
-        <span class="cd-widget__status">{isSpinning() ? "NOW SPINNING" : "DECK IDLE"}</span>
+        <span class="cd-widget__status">{statusLabel()}</span>
         <Show when={track()} fallback={<span class="cd-widget__title">NO DISC SIGNAL</span>}>
           {(t) => (
             <Show

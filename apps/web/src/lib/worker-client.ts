@@ -42,6 +42,141 @@ export function getCachedNowPlaying(): NowPlayingSnapshot | null {
   }
 }
 
+const WS_HEARTBEAT_INTERVAL_MS = 30_000;
+const WS_PONG_TIMEOUT_MS = 8_000;
+const WS_RECONNECT_INITIAL_MS = 1_500;
+const WS_RECONNECT_MAX_MS = 15_000;
+
+function connectResilientSocket(path: string, onMessage: (raw: string) => void): () => void {
+  let closed = false;
+  let ws: WebSocket | null = null;
+  let reconnectTimer: number | undefined;
+  let heartbeatTimer: number | undefined;
+  let pongTimer: number | undefined;
+  let reconnectDelay = WS_RECONNECT_INITIAL_MS;
+
+  const clearTimers = () => {
+    if (reconnectTimer !== undefined) {
+      window.clearTimeout(reconnectTimer);
+      reconnectTimer = undefined;
+    }
+    if (heartbeatTimer !== undefined) {
+      window.clearInterval(heartbeatTimer);
+      heartbeatTimer = undefined;
+    }
+    if (pongTimer !== undefined) {
+      window.clearTimeout(pongTimer);
+      pongTimer = undefined;
+    }
+  };
+
+  const scheduleReconnect = () => {
+    if (closed || reconnectTimer !== undefined) return;
+    const delay = reconnectDelay;
+    reconnectDelay = Math.min(reconnectDelay * 2, WS_RECONNECT_MAX_MS);
+    reconnectTimer = window.setTimeout(() => {
+      reconnectTimer = undefined;
+      connect();
+    }, delay);
+  };
+
+  const connect = () => {
+    if (closed) return;
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+      return;
+    }
+
+    try {
+      const socket = new WebSocket(toWsUrl(WORKER_URL, path));
+      ws = socket;
+
+      socket.addEventListener("open", () => {
+        if (closed || ws !== socket) return;
+        reconnectDelay = WS_RECONNECT_INITIAL_MS;
+        heartbeatTimer = window.setInterval(() => {
+          if (socket.readyState !== WebSocket.OPEN) return;
+          try {
+            socket.send("ping");
+            if (pongTimer !== undefined) window.clearTimeout(pongTimer);
+            pongTimer = window.setTimeout(() => {
+              // Connection went silently stale; force close to trigger immediate reconnect.
+              socket.close();
+            }, WS_PONG_TIMEOUT_MS);
+          } catch {
+            socket.close();
+          }
+        }, WS_HEARTBEAT_INTERVAL_MS);
+      });
+
+      socket.addEventListener("message", (event) => {
+        const raw = String(event.data);
+        if (raw === "pong") {
+          if (pongTimer !== undefined) {
+            window.clearTimeout(pongTimer);
+            pongTimer = undefined;
+          }
+          return;
+        }
+        onMessage(raw);
+      });
+
+      socket.addEventListener("close", () => {
+        if (ws === socket) {
+          ws = null;
+        }
+        if (heartbeatTimer !== undefined) {
+          window.clearInterval(heartbeatTimer);
+          heartbeatTimer = undefined;
+        }
+        if (pongTimer !== undefined) {
+          window.clearTimeout(pongTimer);
+          pongTimer = undefined;
+        }
+        if (!closed) {
+          scheduleReconnect();
+        }
+      });
+
+      socket.addEventListener("error", () => {
+        socket.close();
+      });
+    } catch {
+      scheduleReconnect();
+    }
+  };
+
+  const handleWake = () => {
+    if (closed || document.visibilityState === "hidden") return;
+    if (!ws || ws.readyState !== WebSocket.OPEN) {
+      reconnectDelay = WS_RECONNECT_INITIAL_MS;
+      if (reconnectTimer !== undefined) {
+        window.clearTimeout(reconnectTimer);
+        reconnectTimer = undefined;
+      }
+      connect();
+    } else {
+      try {
+        ws.send("ping");
+      } catch {
+        ws.close();
+      }
+    }
+  };
+
+  document.addEventListener("visibilitychange", handleWake);
+  window.addEventListener("online", handleWake);
+  connect();
+
+  return () => {
+    closed = true;
+    clearTimers();
+    document.removeEventListener("visibilitychange", handleWake);
+    window.removeEventListener("online", handleWake);
+    ws?.close();
+    ws = null;
+  };
+}
+
 /**
  * Fires a non-blocking visit hit once per browser session and subscribes to live
  * Durable Object visitor updates over WebSocket.
@@ -52,8 +187,6 @@ export function subscribeVisitors(onUpdate: (snapshot: VisitorCountSnapshot) => 
   }
 
   let closed = false;
-  let ws: WebSocket | null = null;
-  let reconnectTimer: number | undefined;
 
   if (!sessionStorage.getItem(VISITOR_HIT_KEY)) {
     sessionStorage.setItem(VISITOR_HIT_KEY, "1");
@@ -72,39 +205,21 @@ export function subscribeVisitors(onUpdate: (snapshot: VisitorCountSnapshot) => 
       });
   }
 
-  const connect = () => {
-    if (closed) return;
+  const disconnect = connectResilientSocket("/api/visitors/ws", (raw) => {
     try {
-      ws = new WebSocket(toWsUrl(WORKER_URL, "/api/visitors/ws"));
-      ws.addEventListener("message", (event) => {
-        try {
-          const parsed = JSON.parse(String(event.data)) as VisitorCountEvent;
-          if (parsed.type === "visitor_count") {
-            sessionStorage.setItem(VISITOR_STORAGE_KEY, JSON.stringify(parsed.data));
-            onUpdate(parsed.data);
-          }
-        } catch {
-          // Ignore malformed or pong frames.
-        }
-      });
-      ws.addEventListener("close", () => {
-        if (!closed) {
-          reconnectTimer = window.setTimeout(connect, 10_000);
-        }
-      });
+      const parsed = JSON.parse(raw) as VisitorCountEvent;
+      if (parsed.type === "visitor_count") {
+        sessionStorage.setItem(VISITOR_STORAGE_KEY, JSON.stringify(parsed.data));
+        onUpdate(parsed.data);
+      }
     } catch {
-      // Ignore connection errors when worker isn't running locally.
+      // Ignore malformed frames.
     }
-  };
-
-  connect();
+  });
 
   return () => {
     closed = true;
-    if (reconnectTimer !== undefined) {
-      window.clearTimeout(reconnectTimer);
-    }
-    ws?.close();
+    disconnect();
   };
 }
 
@@ -116,44 +231,17 @@ export function subscribeNowPlaying(onUpdate: (snapshot: NowPlayingSnapshot) => 
     return () => {};
   }
 
-  let closed = false;
-  let ws: WebSocket | null = null;
-  let reconnectTimer: number | undefined;
-
-  const connect = () => {
-    if (closed) return;
+  return connectResilientSocket("/api/spotify/ws", (raw) => {
     try {
-      ws = new WebSocket(toWsUrl(WORKER_URL, "/api/spotify/ws"));
-      ws.addEventListener("message", (event) => {
-        try {
-          const parsed = JSON.parse(String(event.data)) as NowPlayingEvent;
-          if (parsed.type === "now_playing") {
-            sessionStorage.setItem(SPOTIFY_STORAGE_KEY, JSON.stringify(parsed.data));
-            onUpdate(parsed.data);
-          }
-        } catch {
-          // Ignore non-JSON frames.
-        }
-      });
-      ws.addEventListener("close", () => {
-        if (!closed) {
-          reconnectTimer = window.setTimeout(connect, 15_000);
-        }
-      });
+      const parsed = JSON.parse(raw) as NowPlayingEvent;
+      if (parsed.type === "now_playing") {
+        sessionStorage.setItem(SPOTIFY_STORAGE_KEY, JSON.stringify(parsed.data));
+        onUpdate(parsed.data);
+      }
     } catch {
-      // Ignore when offline or worker disabled.
+      // Ignore non-JSON frames.
     }
-  };
-
-  connect();
-
-  return () => {
-    closed = true;
-    if (reconnectTimer !== undefined) {
-      window.clearTimeout(reconnectTimer);
-    }
-    ws?.close();
-  };
+  });
 }
 
 let rssCachePromise: Promise<HashnodePostDetail[]> | null = null;
