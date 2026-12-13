@@ -1,12 +1,12 @@
 import type { AnimationGroup } from "@babylonjs/core/Animations/animationGroup";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer";
 import { ArcRotateCamera } from "@babylonjs/core/Cameras/arcRotateCamera";
 import { Engine } from "@babylonjs/core/Engines/engine";
 import { WebGPUEngine } from "@babylonjs/core/Engines/webgpuEngine";
-import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight";
-import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight";
-import { PointLight } from "@babylonjs/core/Lights/pointLight";
+import { GlowLayer } from "@babylonjs/core/Layers/glowLayer";
 import { SceneLoader } from "@babylonjs/core/Loading/sceneLoader";
 import { Material } from "@babylonjs/core/Materials/material";
+import { PBRMaterial } from "@babylonjs/core/Materials/PBR/pbrMaterial";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector";
@@ -14,9 +14,10 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh";
 import { Mesh } from "@babylonjs/core/Meshes/mesh";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode";
-import type { MorphTarget } from "@babylonjs/core/Morph/morphTarget";
 import { Scene } from "@babylonjs/core/scene";
 import "@babylonjs/loaders/glTF/2.0/glTFLoader";
+// unit01.glb stores normals/tangents as normalized bytes; the bare loader import registers no extensions.
+import "@babylonjs/loaders/glTF/2.0/Extensions/KHR_mesh_quantization";
 
 export type Unit01State = "BERSERK" | "TRACKING" | "STANDBY";
 export type Unit01ModelSource = "glb" | "proxy";
@@ -45,20 +46,35 @@ export interface Unit01StageHandle {
 interface WireframeRig {
   trackPivot: TransformNode;
   jawPivot: TransformNode | null;
-  roarMorphTargets: MorphTarget[];
+  /** Armour materials of the loaded bust; the wireframe hull is cloned from the first for its emissive map. */
+  armorMats: PBRMaterial[];
+  /** Triangle meshes of the bust (hull) and its pre-extracted crease-line meshes. */
+  armorMeshes: AbstractMesh[];
+  lineMeshes: AbstractMesh[];
   animGroup: AnimationGroup | null;
   modelSource: Unit01ModelSource;
 }
+
+const EMISSIVE_IDLE = new Color3(1, 1, 1);
+const EMISSIVE_BERSERK = new Color3(4.5, 0.15, 0.1);
+const GLOW_IDLE = 0.55;
+const GLOW_BERSERK = 1.25;
+// Roar thrust: the bust moves this fraction of the way from the pivot to the camera (0.15 = about 1.18x larger
+// on screen). The pivot is the point that stays put on screen; behind the head at the far shoulder, so the head
+// pushes out toward its snout as the original's neck did.
+const ROAR_SURGE = 0.15;
+const ROAR_PIVOT = new Vector3(2, 0.3, 1.8);
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
-function makeLineMat(scene: Scene, name: string, colorHex: string): StandardMaterial {
+function makeLineMat(scene: Scene, name: string, colorHex: string, alpha = 1): StandardMaterial {
   const mat = new StandardMaterial(name, scene);
   mat.fillMode = Material.LineListDrawMode;
   mat.disableLighting = true;
   mat.emissiveColor = Color3.FromHexString(colorHex);
+  mat.alpha = alpha;
   return mat;
 }
 
@@ -124,20 +140,123 @@ function stylizeMeshWireframe(
   }
 }
 
+// Section lines per family: horizontal rings up the bust, and planes through its vertical axis (two meridians each).
+const SECTION_RINGS = 72;
+const SECTION_PLANES = 24;
+
+/**
+ * Detail lines for the wireframe: where evenly spaced planes cut the hull, like the sections of a lofted CAD
+ * surface. Cut here from the hull's own triangles rather than shipped in the .glb, and skinned with its vertices'
+ * weights, so every line lies exactly on the hull and deforms with it.
+ */
+function buildSectionLines(hull: Mesh, material: Material, density: number): Mesh | null {
+  const pos = hull.getVerticesData(VertexBuffer.PositionKind);
+  const tris = hull.getIndices();
+  const boneOf = hull.getVerticesData(VertexBuffer.MatricesIndicesKind);
+  const weightOf = hull.getVerticesData(VertexBuffer.MatricesWeightsKind);
+  if (!pos || !tris || !boneOf || !weightOf || !hull.skeleton) return null;
+
+  const count = pos.length / 3;
+  const { minimum, maximum } = hull.getBoundingInfo().boundingBox;
+  const outPos: number[] = [];
+  const outBone: number[] = [];
+  const outWeight: number[] = [];
+  const outIndex: number[] = [];
+  const field = new Float32Array(count);
+  const blend = new Float32Array(hull.skeleton.bones.length);
+
+  // Emits the segments where the value crosses each whole number.
+  const cut = (value: (x: number, y: number, z: number) => number) => {
+    for (let v = 0; v < count; v++) field[v] = value(pos[v * 3]!, pos[v * 3 + 1]!, pos[v * 3 + 2]!);
+    const made = new Map<number, number>();
+    const crossing = (a: number, b: number, level: number): number => {
+      const key = (Math.min(a, b) * count + Math.max(a, b)) * 256 + (level & 255);
+      let at = made.get(key);
+      if (at === undefined) {
+        const t = (level - field[a]!) / (field[b]! - field[a]!);
+        for (let k = 0; k < 3; k++) outPos.push(pos[a * 3 + k]! * (1 - t) + pos[b * 3 + k]! * t);
+        blend.fill(0);
+        for (let k = 0; k < 4; k++) {
+          blend[boneOf[a * 4 + k]!]! += weightOf[a * 4 + k]! * (1 - t);
+          blend[boneOf[b * 4 + k]!]! += weightOf[b * 4 + k]! * t;
+        }
+        for (let k = 0; k < 4; k++) {
+          let top = 0;
+          for (let bone = 1; bone < blend.length; bone++)
+            if (blend[bone]! > blend[top]!) top = bone;
+          outBone.push(top);
+          outWeight.push(blend[top]!);
+          blend[top] = 0;
+        }
+        at = outPos.length / 3 - 1;
+        made.set(key, at);
+      }
+      return at;
+    };
+    for (let i = 0; i < tris.length; i += 3) {
+      const a = tris[i]!;
+      const b = tris[i + 1]!;
+      const c = tris[i + 2]!;
+      const fa = field[a]!;
+      const fb = field[b]!;
+      const fc = field[c]!;
+      const top = Math.max(fa, fb, fc);
+      for (let level = Math.floor(Math.min(fa, fb, fc)) + 1; level <= top; level++) {
+        const underA = fa < level;
+        const underB = fb < level;
+        if (underA === underB && underB === fc < level) continue;
+        // The corner alone on its side of the plane comes first; the plane crosses its two edges.
+        const [apex, p, q] =
+          underA === underB
+            ? ([c, a, b] as const)
+            : underA === fc < level
+              ? ([b, a, c] as const)
+              : ([a, b, c] as const);
+        outIndex.push(crossing(apex, p, level), crossing(apex, q, level));
+      }
+    }
+  };
+
+  const ringStep = (maximum.y - minimum.y) / Math.round(SECTION_RINGS * density);
+  cut((_x, y) => (y - minimum.y) / ringStep);
+  const cx = (minimum.x + maximum.x) / 2;
+  const cz = (minimum.z + maximum.z) / 2;
+  const planes = Math.round(SECTION_PLANES * density);
+  for (let plane = 0; plane < planes; plane++) {
+    const angle = (plane / planes) * Math.PI;
+    const nx = Math.cos(angle);
+    const nz = Math.sin(angle);
+    // Scaled so the only whole number in range is 0: the plane itself.
+    cut((x, _y, z) => ((x - cx) * nx + (z - cz) * nz) * 0.25);
+  }
+
+  const lines = new Mesh("unit01-sections", hull.getScene());
+  lines.setVerticesData(VertexBuffer.PositionKind, outPos);
+  lines.setVerticesData(VertexBuffer.MatricesIndicesKind, outBone);
+  lines.setVerticesData(VertexBuffer.MatricesWeightsKind, outWeight);
+  lines.setIndices(outIndex, outPos.length / 3);
+  lines.parent = hull.parent;
+  lines.position.copyFrom(hull.position);
+  lines.scaling.copyFrom(hull.scaling);
+  lines.rotationQuaternion = hull.rotationQuaternion?.clone() ?? null;
+  if (!lines.rotationQuaternion) lines.rotation.copyFrom(hull.rotation);
+  lines.skeleton = hull.skeleton;
+  lines.numBoneInfluencers = hull.numBoneInfluencers;
+  lines.material = material;
+  lines.isPickable = false;
+  lines.alwaysSelectAsActiveMesh = true;
+  return lines;
+}
+
 async function tryLoadExternalGlb(
   scene: Scene,
   parentRoot: TransformNode,
   modelUrl: string,
-  mats: {
-    hullBody: StandardMaterial;
-    hullHead: StandardMaterial;
-    glowCore: StandardMaterial;
-    lineBody: StandardMaterial;
-    lineHead: StandardMaterial;
-    lineGlow: StandardMaterial;
-    wireBody: StandardMaterial;
-    wireHead: StandardMaterial;
-    wireGlow: StandardMaterial;
+  lineMats: {
+    body: StandardMaterial;
+    head: StandardMaterial;
+    glow: StandardMaterial;
+    fine: StandardMaterial;
   },
 ): Promise<WireframeRig | null> {
   try {
@@ -194,52 +313,35 @@ async function tryLoadExternalGlb(
       -center.z * scaleFactor,
     );
 
-    const hasCadEdgeMeshes = result.meshes.some((m) =>
-      `${m.name} ${m.material?.name ?? ""}`.toLowerCase().includes("cad_edge"),
-    );
-
-    const roarMorphTargets: MorphTarget[] = [];
-
+    const armorMats: PBRMaterial[] = [];
+    const armorMeshes: AbstractMesh[] = [];
+    const lineMeshes: AbstractMesh[] = [];
     for (const mesh of result.meshes) {
       if (mesh.getTotalVertices() === 0) continue;
-      const lowerName = `${mesh.name} ${mesh.material?.name ?? ""}`.toLowerCase();
-
-      if (hasCadEdgeMeshes) {
-        // Dedicated hidden-line CAD pipeline: opaque dark armor hulls + skinned LINES contour meshes
-        if (lowerName.includes("cad_edge")) {
-          mesh.isPickable = false;
-          if (lowerName.includes("glow")) {
-            mesh.material = mats.lineGlow;
-          } else if (lowerName.includes("head")) {
-            mesh.material = mats.lineHead;
-          } else {
-            mesh.material = mats.lineBody;
-          }
-        } else if (lowerName.includes("glow")) {
-          mesh.material = mats.glowCore;
-        } else {
-          mesh.material = lowerName.includes("head") ? mats.hullHead : mats.hullBody;
-        }
-      } else {
-        // Fallback for arbitrary external .glb without pre-extracted CAD edges
-        if (lowerName.includes("glow")) {
-          stylizeMeshWireframe(mesh, mats.glowCore, mats.wireGlow);
-        } else if (lowerName.includes("head")) {
-          stylizeMeshWireframe(mesh, mats.hullHead, mats.wireHead);
-        } else {
-          stylizeMeshWireframe(mesh, mats.hullBody, mats.wireBody);
-        }
-      }
-
-      if (mesh.morphTargetManager) {
-        for (let i = 0; i < mesh.morphTargetManager.numTargets; i++) {
-          const target = mesh.morphTargetManager.getTarget(i);
-          if (/(roar|mouth|jaw|open)/.test(target.name.toLowerCase())) {
-            roarMorphTargets.push(target);
-          }
-        }
+      // Skinned bounds stay at the bind pose, so never let the roar get frustum-culled.
+      mesh.alwaysSelectAsActiveMesh = true;
+      const matName = mesh.material?.name ?? "";
+      if (matName.includes("cad_edge")) {
+        // Crease lines share the hull's vertices and skin, so they deform with it.
+        mesh.isPickable = false;
+        mesh.material = matName.includes("glow")
+          ? lineMats.glow
+          : matName.includes("head")
+            ? lineMats.head
+            : lineMats.body;
+        lineMeshes.push(mesh);
+      } else if (mesh.material instanceof PBRMaterial) {
+        armorMeshes.push(mesh);
+        if (!armorMats.includes(mesh.material)) armorMats.push(mesh.material);
       }
     }
+
+    const hull = armorMeshes[0];
+    // A phone-sized canvas gets a coarser grid: the lines would crowd each other, and the cut costs less to build.
+    const narrow = (scene.getEngine().getRenderingCanvas()?.clientWidth ?? 1024) < 700;
+    const sections =
+      hull instanceof Mesh ? buildSectionLines(hull, lineMats.fine, narrow ? 0.66 : 1) : null;
+    if (sections) lineMeshes.push(sections);
 
     const animGroup =
       result.animationGroups.find((g) => /(roar|anim|berserk|open)/i.test(g.name)) ??
@@ -249,8 +351,10 @@ async function tryLoadExternalGlb(
 
     return {
       trackPivot,
-      jawPivot: null, // Driven natively by the 53-joint skeletal animation
-      roarMorphTargets,
+      jawPivot: null, // Jaw and head are driven by the skeletal `anim` clip
+      armorMats,
+      armorMeshes,
+      lineMeshes,
       animGroup,
       modelSource: "glb",
     };
@@ -318,7 +422,9 @@ function buildWireframeProxy(
   return {
     trackPivot,
     jawPivot,
-    roarMorphTargets: [],
+    armorMats: [],
+    armorMeshes: [],
+    lineMeshes: [],
     animGroup: null,
     modelSource: "proxy",
   };
@@ -357,6 +463,9 @@ export async function mountUnit01Stage(
     engine = new Engine(canvas, true, { preserveDrawingBuffer: false, stencil: true });
   }
 
+  // Babylon re-applies this to the canvas on every pointer move; its default of 1 would put the canvas
+  // ahead of the skip link in the Tab order.
+  engine.canvasTabIndex = 0;
   engine.setHardwareScalingLevel(1 / Math.min(window.devicePixelRatio || 1, 1.75));
 
   const scene = new Scene(engine);
@@ -365,19 +474,18 @@ export async function mountUnit01Stage(
   scene.fogDensity = 0.032;
   scene.fogColor = Color3.FromHexString("#05040b");
 
-  const getResponsiveTarget = (): Vector3 => {
-    const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
-    return aspect > 1.25 ? new Vector3(-0.18, 0.62, 0) : new Vector3(0, 0.35, 0);
-  };
+  const getAspect = (): number => canvas.clientWidth / Math.max(canvas.clientHeight, 1);
 
-  const getResponsiveRadius = (): number => {
-    const aspect = canvas.clientWidth / Math.max(canvas.clientHeight, 1);
-    return aspect > 1.25 ? 4.55 : 5.85;
-  };
+  // The canvas is the model's own area at every width (the stacked layout puts the panels below it), so the
+  // camera always aims at the head; narrow canvases only centre it and pull back to keep the pylons in frame.
+  const getResponsiveTarget = (): Vector3 => new Vector3(0, getAspect() > 1.25 ? 0.22 : 0.62, 0);
 
-  // Heroic 3/4 low-angle close-up profile (snout angled upper-left, 3 eyes + jaw + radiators framed)
+  const getResponsiveRadius = (): number => Math.min(10.2, 4.55 * Math.max(1, 1.6 / getAspect()));
+
+  // Three-quarter view (snout angled left) from the head's own height. The original's slightly-from-below beta
+  // looked level on its head; on this taller bust the same beta sat well under the chin and looked up at it.
   const defaultAlpha = -Math.PI / 2 + 0.62;
-  const defaultBeta = Math.PI / 1.9;
+  const defaultBeta = Math.PI / 2 - 0.1;
 
   const camera = new ArcRotateCamera(
     "unit01-cam",
@@ -395,28 +503,10 @@ export async function mountUnit01Stage(
   camera.wheelPrecision = 40;
   camera.panningSensibility = 0;
 
-  // Dramatic NERV hangar faceted lighting (hard contrast so low-poly flat planes pop)
-  const hemi = new HemisphericLight("hemi", new Vector3(0, 1, -0.2), scene);
-  hemi.intensity = 0.45;
-  hemi.diffuse = Color3.FromHexString("#7834ff");
-  hemi.groundColor = Color3.FromHexString("#160702");
+  // No lights: every material in the scene is unlit and glows by its emissive colour.
 
-  const keyLight = new DirectionalLight("key-front", new Vector3(0.45, -0.65, 0.75), scene);
-  keyLight.intensity = 1.45;
-  keyLight.diffuse = Color3.FromHexString("#d8c2ff");
-
-  const rimGreen = new DirectionalLight("rim-green", new Vector3(-0.9, 0.2, -0.4), scene);
-  rimGreen.intensity = 1.15;
-  rimGreen.diffuse = Color3.FromHexString("#39ff14");
-
-  const roarLight = new PointLight("roar-light", new Vector3(0, 0.4, -1.6), scene);
-  roarLight.diffuse = Color3.FromHexString("#ff4500");
-  roarLight.intensity = 0;
-  roarLight.range = 10;
-
-  // Hollow Hidden-Line Vector Hologram Materials (unlit void-black occluder + glowing vector lines)
+  // Hidden-line vector materials, used only by the proxy silhouette when the .glb is unavailable
   const hullBody = makeHollowOccluderMat(scene, "eva-hollow-body");
-  const hullHead = makeHollowOccluderMat(scene, "eva-hollow-head");
   const glowCore = new StandardMaterial("eva-glow-core", scene);
   glowCore.disableLighting = true;
   glowCore.emissiveColor = Color3.FromHexString("#39ff14");
@@ -425,9 +515,10 @@ export async function mountUnit01Stage(
   const lineBody = makeLineMat(scene, "cad-line-body", "#8e4dff");
   const lineHead = makeLineMat(scene, "cad-line-head", "#c496ff");
   const lineGlow = makeLineMat(scene, "cad-line-glow", "#ff8000");
+  // Detail lines: the plane-section grid over the hull, drawn fainter so the crease lines still carry the shape.
+  const lineFine = makeLineMat(scene, "cad-line-fine", "#8e4dff", 0.5);
 
   const wireBody = makeWireMat(scene, "wire-body", "#7d3cff", 0.68);
-  const wireHead = makeWireMat(scene, "wire-head", "#a46bff", 0.88);
   const wireGlow = makeWireMat(scene, "wire-glow", "#ff7700", 0.95);
 
   // Retro vector hangar grid & octagonal AT-Field rings
@@ -472,15 +563,10 @@ export async function mountUnit01Stage(
   const evaRoot = new TransformNode("eva-root", scene);
   const rig =
     (await tryLoadExternalGlb(scene, evaRoot, modelUrl, {
-      hullBody,
-      hullHead,
-      glowCore,
-      lineBody,
-      lineHead,
-      lineGlow,
-      wireBody,
-      wireHead,
-      wireGlow,
+      body: lineBody,
+      head: lineHead,
+      glow: lineGlow,
+      fine: lineFine,
     })) ??
     buildWireframeProxy(scene, evaRoot, {
       hullBody,
@@ -489,9 +575,26 @@ export async function mountUnit01Stage(
       glowCore,
     });
 
+  // Eyes and armour accents bloom; the bloom swells with the roar.
+  const glow = new GlowLayer("unit01-glow", scene, { mainTextureRatio: 0.5, blurKernelSize: 48 });
+  glow.intensity = GLOW_IDLE;
+  for (const mesh of rig.lineMeshes) glow.addExcludedMesh(mesh as Mesh);
+
+  // The bust is always drawn as a wireframe: the hull is a void-black occluder that still shows the glowing
+  // eyes and accents (the armour's emissive map), and the crease lines are drawn over it.
+  // A PBR clone, because PBR multiplies the emissive map by emissiveColor (StandardMaterial adds them).
+  const wireHull = rig.armorMats[0]?.clone("eva-wire-hull") ?? null;
+  if (wireHull) {
+    wireHull.unlit = true;
+    wireHull.albedoColor = Color3.FromHexString("#030206");
+    wireHull.zOffset = 2.5;
+    wireHull.zOffsetUnits = 2.0;
+  }
+  for (const mesh of rig.armorMeshes) mesh.material = wireHull;
+
   // Skeletal roar & idle playback helpers for the 18s `anim` clip:
-  // Start right on the immediate jaw/halo/radiator burst (62%) and run cleanly through
-  // natural settle-down (91%) with Babylon animation blending enabled for zero snap into idle!
+  // the roar window (62%-91%) starts on the clench before the jaw snaps open and ends back in the
+  // snarling idle pose; Babylon animation blending smooths the hand-over to the idle loop (0%-34%).
   if (rig.animGroup) {
     rig.animGroup.enableBlending = true;
     rig.animGroup.blendingSpeed = 0.06;
@@ -586,9 +689,15 @@ export async function mountUnit01Stage(
   canvas.addEventListener("pointerdown", onCanvasDown, { passive: true });
   canvas.addEventListener("pointerup", onCanvasUp, { passive: true });
 
+  const surge = new Vector3();
+  let autoRadius = camera.radius;
   const onResize = () => {
     engine.resize();
     camera.target = getResponsiveTarget();
+    // Follow the new aspect unless the visitor has zoomed by hand.
+    const nextRadius = getResponsiveRadius();
+    if (Math.abs(camera.radius - autoRadius) < 0.05) camera.radius = nextRadius;
+    autoRadius = nextRadius;
   };
   window.addEventListener("resize", onResize);
 
@@ -598,8 +707,8 @@ export async function mountUnit01Stage(
   const baseBodyWire = Color3.FromHexString("#8e4dff");
   const baseHeadWire = Color3.FromHexString("#c496ff");
   const baseGlowCore = Color3.FromHexString("#39ff14");
-  const berserkCrimson = Color3.FromHexString("#ff2600");
   const berserkAmber = Color3.FromHexString("#ff7300");
+  const berserkCrimson = Color3.FromHexString("#ff2600");
 
   scene.registerBeforeRender(() => {
     const now = performance.now();
@@ -631,14 +740,18 @@ export async function mountUnit01Stage(
     const roarIntensity = smoothRoarIntensity < 0.004 ? 0 : smoothRoarIntensity;
     const isRoaring = roarIntensity > 0.22;
 
+    // The roar thrusts the head at the viewer and settles back, as the original clip's neck did; this bust's
+    // clip only opens the jaw. Toward the camera from the pivot, so it reads the same from any orbit.
+    camera.position.subtractToRef(ROAR_PIVOT, surge);
+    surge.scaleInPlace(reducedMotion ? 0 : roarIntensity * ROAR_SURGE);
+
     // Immediate snappy lunge out of the dark hangar on initial load
-    if (isInitialEntrance && roarProgress < 1) {
+    let lungeZ = 0;
+    if (isInitialEntrance && roarProgress < 1 && !reducedMotion) {
       const lungeEase = clamp(roarProgress / 0.16, 0, 1);
-      const smoothLunge = 1 - Math.pow(1 - lungeEase, 3);
-      evaRoot.position.z = (1 - smoothLunge) * 2.4 - roarIntensity * 0.28;
-    } else {
-      evaRoot.position.z = -roarIntensity * 0.28;
+      lungeZ = Math.pow(1 - lungeEase, 3) * 2.4;
     }
+    evaRoot.position.z = lungeZ + surge.z;
 
     const breath = reducedMotion ? 0 : Math.sin(sec * 1.6) * 0.05;
     const tremorX =
@@ -647,11 +760,12 @@ export async function mountUnit01Stage(
         : 0;
     const tremorY = isRoaring && !reducedMotion ? Math.cos(sec * 52) * 0.028 * roarIntensity : 0;
 
-    evaRoot.position.x = tremorX;
-    evaRoot.position.y = breath + tremorY;
+    evaRoot.position.x = tremorX + surge.x;
+    evaRoot.position.y = breath + tremorY + surge.y;
 
     // Smooth cursor tracking on the bust pivot (additive to skeletal animation)
-    const targetYaw = hasPointer ? -pointerX * 0.34 : Math.sin(sec * 0.45) * 0.14;
+    const idleYaw = reducedMotion ? 0 : Math.sin(sec * 0.45) * 0.14;
+    const targetYaw = hasPointer ? -pointerX * 0.34 : idleYaw;
     const targetPitch = hasPointer ? -pointerY * 0.14 : 0;
     smoothYaw += (targetYaw - smoothYaw) * 0.07;
     smoothPitch += (targetPitch - smoothPitch) * 0.07;
@@ -662,19 +776,20 @@ export async function mountUnit01Stage(
     if (rig.jawPivot) {
       rig.jawPivot.rotation.x = -0.04 - roarIntensity * 0.72;
     }
-    for (const target of rig.roarMorphTargets) {
-      target.influence = roarIntensity;
-    }
 
-    // Unit-01 CAD lines & glow surge from EVA purple/green into fiery berserk crimson-amber during roar
+    // Eyes and green accents surge into berserk crimson during the roar. The emissive map holds the idle
+    // colours, so the tint is a per-channel gain: it starves green and overdrives red.
+    if (wireHull)
+      Color3.LerpToRef(EMISSIVE_IDLE, EMISSIVE_BERSERK, roarIntensity, wireHull.emissiveColor);
+    glow.intensity = GLOW_IDLE + roarIntensity * (GLOW_BERSERK - GLOW_IDLE);
     Color3.LerpToRef(baseBodyWire, berserkCrimson, roarIntensity * 0.6, lineBody.emissiveColor);
+    lineFine.emissiveColor.copyFrom(lineBody.emissiveColor);
     Color3.LerpToRef(baseHeadWire, berserkAmber, roarIntensity * 0.65, lineHead.emissiveColor);
     Color3.LerpToRef(baseBodyWire, berserkCrimson, roarIntensity * 0.55, wireBody.emissiveColor);
-    Color3.LerpToRef(baseHeadWire, berserkAmber, roarIntensity * 0.6, wireHead.emissiveColor);
     Color3.LerpToRef(baseGlowCore, berserkCrimson, roarIntensity * 0.85, glowCore.emissiveColor);
-    roarLight.intensity = roarIntensity * 4.8;
 
-    const ringScale = 1 + roarIntensity * 0.45 + Math.sin(sec * 2.1) * 0.03;
+    const ringPulse = reducedMotion ? 0 : Math.sin(sec * 2.1) * 0.03;
+    const ringScale = 1 + roarIntensity * 0.45 + ringPulse;
     atFieldRoot.scaling.set(ringScale, ringScale, 1);
     atRingMat.alpha = 0.24 + roarIntensity * 0.62;
     if (!reducedMotion) {

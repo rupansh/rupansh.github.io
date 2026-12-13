@@ -38,14 +38,15 @@ function SplashApp() {
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (
-        (e.key === "r" || e.key === "R") &&
-        !e.metaKey &&
-        !e.ctrlKey &&
-        !e.altKey &&
-        !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.target instanceof HTMLInputElement ||
+        e.target instanceof HTMLTextAreaElement
       ) {
-        stageHandle?.resetCamera();
+        return;
       }
+      if (e.key.toLowerCase() === "r") stageHandle?.resetCamera();
     };
     window.addEventListener("keydown", onKeyDown);
 
@@ -101,6 +102,9 @@ function SplashApp() {
         <canvas
           ref={canvasRef}
           class="splash-canvas"
+          // In page Tab order, not first: the stage sets the engine's canvasTabIndex to match.
+          tabindex="0"
+          role="img"
           aria-label="Interactive wireframe TEST-01 3D viewport"
         />
 
@@ -110,11 +114,12 @@ function SplashApp() {
         <div class="splash-crosshair" aria-hidden="true" />
 
         {/* Top Dense NERV Hazard & Telemetry Rail */}
-        <div class="splash-rail" role="status" aria-live="polite">
+        <div class="splash-rail">
           <div class="splash-rail__hazard" aria-hidden="true" />
           <div class="splash-rail__bar">
             <span class="splash-rail__stamp">
-              {isRoaring() ? "警告 // BERSERK" : "試作機 // TEST-01"}
+              <span lang="ja">{isRoaring() ? "警告" : "試作機"}</span>
+              {isRoaring() ? " // BERSERK" : " // TEST-01"}
             </span>
             <span class="splash-rail__cell">
               POWER: <b>INTERNAL</b>
@@ -158,16 +163,16 @@ function SplashApp() {
             <div class="splash-switch-bay__label">SECTOR SELECT // 移動先選択</div>
             <nav class="splash-sector-links" aria-label="Direct sectors">
               <a href="/skills/">
-                <em>01</em>SKILLS
+                <em>02</em>SKILLS
               </a>
               <a href="/projects/">
-                <em>02</em>PROJECTS
+                <em>03</em>PROJECTS
               </a>
               <a href="/blog/">
-                <em>03</em>BLOG
+                <em>04</em>BLOG
               </a>
               <a href="/contact/">
-                <em>04</em>CONTACT
+                <em>05</em>CONTACT
               </a>
             </nav>
           </div>
@@ -243,22 +248,8 @@ function SplashApp() {
           </CrtWindow>
         </aside>
 
-        {/* Subtle Translucent Camera Hint & 3D Model CC-BY Attribution */}
+        {/* Subtle translucent camera hint */}
         <div class="splash-bottom-meta">
-          <div class="splash-credit">
-            3D:{" "}
-            <a href="https://skfb.ly/oN7QU" target="_blank" rel="noopener noreferrer">
-              &ldquo;Mech bust&rdquo;
-            </a>{" "}
-            by Just8 (edited) ·{" "}
-            <a
-              href="http://creativecommons.org/licenses/by/4.0/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Creative Commons Attribution
-            </a>
-          </div>
           <div class="splash-cam-hint" aria-hidden="true">
             [R] / DBL-CLICK · RECENTER
           </div>
