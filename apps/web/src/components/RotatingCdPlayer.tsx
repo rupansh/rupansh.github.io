@@ -22,7 +22,7 @@ export function RotatingCdPlayer() {
   };
 
   return (
-    <div class="cd-widget" aria-live="polite">
+    <div class="cd-widget">
       <div
         class="cd-widget__disc"
         classList={{ "cd-widget__disc--spinning": isSpinning() }}
@@ -39,13 +39,19 @@ export function RotatingCdPlayer() {
             <Show
               when={t().trackUrl}
               fallback={
-                <span class="cd-widget__title">
+                <span class="cd-widget__title" title={`${t().name} — ${t().artists.join(", ")}`}>
                   {t().name} — {t().artists.join(", ")}
                 </span>
               }
             >
               {(url) => (
-                <a class="cd-widget__title" href={url()} target="_blank" rel="noreferrer">
+                <a
+                  class="cd-widget__title"
+                  href={url()}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={`${t().name} — ${t().artists.join(", ")}`}
+                >
                   {t().name} — {t().artists.join(", ")}
                 </a>
               )}

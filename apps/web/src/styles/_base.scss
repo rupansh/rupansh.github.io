@@ -18,19 +18,50 @@ body {
   background: $bg-void;
   color: $ink-primary;
   font-family: $font-mono;
-  font-size: 14px;
   line-height: 1.4;
-  overflow-x: hidden;
   text-rendering: optimizeSpeed;
 }
 
+// Only the root hides sideways overflow. `hidden` on body as well would make body a scroll container
+// and nothing with position: sticky would ever stick.
+html {
+  overflow-x: hidden;
+}
+
+body {
+  overflow-x: clip;
+}
+
+// Everything is sized in rem off this one value, so large monitors scale the whole console up.
+// Percentages (14 / 16 / 18 / 22px at the browser default) so a visitor's own font-size setting still applies.
+html {
+  font-size: 87.5%;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  color-scheme: dark;
+  scroll-padding-top: calc(var(--hud-h, 0px) + 8px);
+
+  @media (min-width: 1800px) {
+    font-size: 100%;
+  }
+
+  @media (min-width: 2400px) {
+    font-size: 112.5%;
+  }
+
+  @media (min-width: 3200px) {
+    font-size: 137.5%;
+  }
+}
+
+// A pointed-at or focused link lights to the ink colour: it brightens within the warm palette
+// instead of switching hue. Green is kept for the focus ring and for "current / live" states.
 a {
   color: $nerv-gold;
   text-decoration: none;
 
-  &:hover,
-  &:focus-visible {
-    color: $eva-green;
+  @include hover-focus {
+    color: $ink-primary;
   }
 }
 
@@ -45,13 +76,18 @@ body::before {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: $z-scanlines - 1;
+  z-index: $z-hud - 1;
   background: radial-gradient(
     ellipse at center,
-    transparent 62%,
-    rgba(0, 0, 0, 0.42) 88%,
-    rgba(0, 0, 0, 0.78) 100%
+    transparent 66%,
+    rgba(0, 0, 0, 0.3) 90%,
+    rgba(0, 0, 0, 0.56) 100%
   );
+
+  // On a tall narrow screen the ellipse's corners land on the brand and the nav keys; keep them readable.
+  @media (max-width: $bp-sm) {
+    background: radial-gradient(ellipse at center, transparent 70%, rgba(0, 0, 0, 0.34) 100%);
+  }
 }
 
 // Visible 90s CRT raster scanlines + subtle phosphor aperture grid
@@ -103,7 +139,7 @@ body::after {
 .badge-authorship {
   display: inline-block;
   padding: 0.08rem 0.4rem;
-  font-size: 0.7rem;
+  font-size: $fs-micro;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -122,6 +158,30 @@ body::after {
   &[data-authorship="ai-assisted"] {
     color: $nerv-gold;
     background: rgba($nerv-gold, 0.16);
+  }
+}
+
+// Hardware keys and stand-alone links: at least 24px tall for a mouse, 44px under a finger.
+.hw-btn,
+.blog-btn,
+.contact-btn {
+  min-height: 24px;
+}
+
+@media (pointer: coarse) {
+  .hw-btn,
+  .blog-btn,
+  .contact-btn,
+  .blog-search,
+  .skill-rack__toggle,
+  .skill-chip,
+  .project-ref__link {
+    min-height: 44px;
+  }
+
+  .project-ref__link {
+    display: inline-flex;
+    align-items: center;
   }
 }
 

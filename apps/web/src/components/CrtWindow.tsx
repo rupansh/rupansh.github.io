@@ -53,7 +53,8 @@ export function CrtWindow(props: CrtWindowProps) {
 
     const el = winRef;
     const target = e.currentTarget as HTMLElement;
-    if (!el) return;
+    // The stacked layout turns dragging off in CSS (the bar scrolls the page there); follow it.
+    if (!el || getComputedStyle(target).touchAction !== "none") return;
 
     const cur = offset();
     const rect = el.getBoundingClientRect();
@@ -64,7 +65,9 @@ export function CrtWindow(props: CrtWindowProps) {
 
     minX = pad - baseLeft;
     maxX = window.innerWidth - pad - rect.width - baseLeft;
-    minY = 56 - baseTop; // Stay below sticky top HUD
+    // Stay below the pinned top HUD
+    const hudBottom = document.querySelector(".hud-header")?.getBoundingClientRect().bottom ?? 0;
+    minY = Math.max(pad, hudBottom) - baseTop;
     maxY = window.innerHeight - pad - Math.min(rect.height, 44) - baseTop;
 
     dragStartX = e.clientX;

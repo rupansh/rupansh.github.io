@@ -7,6 +7,26 @@
   position: relative;
 }
 
+// Off-screen until a keyboard user tabs to it.
+.skip-link {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: $z-hud + 2;
+  padding: 0.4rem 0.7rem;
+  background: $nerv-amber;
+  font-size: $fs-small;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  transform: translateY(-300%);
+
+  // The colour is set here so it outranks the global `a:focus-visible` colour.
+  &:focus-visible {
+    color: $bg-void;
+    transform: none;
+  }
+}
+
 // 1995 Rackmount CRT Console Top Bar
 .hud-header {
   position: sticky;
@@ -53,6 +73,7 @@
 
 // MAGI Console Industrial Condensed Nav Keys
 .hud-nav {
+  margin-left: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -69,7 +90,7 @@
     padding: 0.24rem 0.72rem 0.24rem 1.15rem;
     font-family: $font-display;
     font-size: 0.94rem;
-    font-weight: 700;
+    font-weight: 400;
     font-stretch: condensed;
     text-transform: uppercase;
     letter-spacing: 0.09em;
@@ -94,7 +115,7 @@
       border: 1px solid #000;
     }
 
-    &:hover {
+    @include hover {
       color: $ink-primary;
       background: linear-gradient(180deg, #322114 0%, #1b1008 100%);
       border-top-color: $nerv-amber;
@@ -120,10 +141,18 @@
         box-shadow: 0 0 8px $eva-green;
       }
     }
+
+    // Last, so the press shows over the hover and current-page looks.
+    &:active {
+      background: $nerv-amber;
+      color: $bg-void;
+      text-shadow: none;
+    }
   }
 }
 
 .hud-telemetry {
+  margin-left: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -165,14 +194,14 @@
 
   &__label {
     font-family: $font-display;
-    font-size: 0.68rem;
+    font-size: $fs-micro;
     letter-spacing: 0.08em;
     color: $nerv-amber;
     text-transform: uppercase;
   }
 
   &__sub {
-    font-size: 0.5rem;
+    font-size: $fs-micro;
     color: #9e7b56;
     letter-spacing: 0.06em;
   }
@@ -270,7 +299,12 @@
   border-right: 1px solid $bevel-hi;
   border-bottom: 1px solid $bevel-hi;
   box-shadow: inset 0 0 10px rgba($eva-green, 0.14);
-  max-width: 235px;
+  // Fixed widths, so the header does not reflow when a track arrives or ends.
+  width: 16.786rem;
+
+  @media (max-width: $bp-lg) {
+    width: 9.357rem;
+  }
 
   &__disc {
     width: 1.95rem;
@@ -320,7 +354,7 @@
   }
 
   &__status {
-    font-size: 0.58rem;
+    font-size: $fs-micro;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.1em;
@@ -345,13 +379,26 @@
   margin: 0 auto;
   padding: 1.15rem 0.9rem 2rem;
 
+  // Focused from script (skip link, blog view swap) only; it is not a control.
+  &:focus {
+    outline: 0;
+  }
+
+  // Full-bleed pages are one console stage that fills whatever the header and footer leave.
   &--fullbleed {
     max-width: none;
     padding: 0;
+    display: grid;
+
+    > * {
+      min-width: 0;
+    }
   }
 }
 
 .hud-footer {
+  position: relative;
+  z-index: $z-hud;
   border-top: 2px solid $nerv-amber;
   background: $bg-chassis;
   padding: 0.42rem 0.75rem;
@@ -489,12 +536,124 @@ html.katana-active * {
   }
 }
 
+// Fingers get full-height keys; fine pointers keep the compact console keys.
+@media (pointer: coarse) {
+  .hud-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
 @media (max-width: $bp-md) {
   .hud-header {
     padding: 0.35rem 0.45rem;
   }
 
   .cd-widget {
-    max-width: 180px;
+    width: 12.857rem;
+  }
+}
+
+// Short screens (landscape phones, a desktop zoomed to 200%): a pinned two-row header would cover a fifth of the view.
+@media (max-height: 600px) {
+  .hud-header {
+    position: static;
+  }
+}
+
+// Phones: the header scrolls away and the nav keys become a full-width key bank.
+@media (max-width: $bp-sm) {
+  .hud-header {
+    position: static;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .hud-brand {
+    grid-area: 1 / 1;
+  }
+
+  .hud-telemetry {
+    display: contents;
+  }
+
+  .vacuum-counter {
+    grid-area: 1 / 2;
+    justify-self: end;
+  }
+
+  .cd-widget {
+    grid-area: 2 / 1 / auto / -1;
+    width: auto;
+  }
+
+  .hud-nav {
+    grid-column: 1 / -1;
+    margin-left: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 2px;
+
+    a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+      min-height: 48px;
+      padding: 0.2rem 0.1rem;
+      font-size: 0.86rem;
+      letter-spacing: 0.04em;
+      text-shadow: none;
+
+      &::before {
+        display: none;
+      }
+    }
+  }
+
+  .hud-nav__num {
+    font-family: $font-mono;
+    font-size: $fs-micro;
+    letter-spacing: 0.12em;
+  }
+}
+
+// The key bank is pinned to the bottom edge, in thumb reach, only when there is height to spare. At 400–500% zoom
+// the view is under 300px tall and the bank stays in the header instead of covering a quarter of it.
+$nav-bank-h: 56px;
+
+@media (max-width: $bp-sm) and (min-height: 301px) {
+  // Keeps a focused control clear of the key bank.
+  html {
+    scroll-padding-bottom: calc(#{$nav-bank-h} + env(safe-area-inset-bottom) + 8px);
+  }
+
+  .hud-layout {
+    padding-bottom: calc(#{$nav-bank-h} + env(safe-area-inset-bottom));
+  }
+
+  // The key bank lives in the header's layer. The footer shares the HUD level and comes later in the page,
+  // so without this step up it slid over the keys while the last of the page scrolled into view.
+  .hud-header {
+    z-index: $z-hud + 1;
+  }
+
+  .hud-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 3px 3px calc(3px + env(safe-area-inset-bottom));
+    border: 0;
+    border-top: 2px solid $nerv-amber;
+    box-shadow: 0 -2px 0 $bg-void;
+  }
+}
+
+@media (max-width: 350px) {
+  .vacuum-counter__plate {
+    display: none;
   }
 }
