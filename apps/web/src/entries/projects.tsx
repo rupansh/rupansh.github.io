@@ -135,9 +135,9 @@ const quartOut = (t: number) => 1 - (1 - t) ** 4;
 const glyphs = (n: number) =>
   Array.from({ length: n }, () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)]).join("");
 
-// A name breaks only where the repo name itself does: after a hyphen (the browser's own rule) or
-// at a camel-case joint, marked here. Split after the lowercase letter, keeping every character
-const nameParts = (name: string) => name.split(/(?<=[a-z])(?=[A-Z])/);
+// A camel-case repo name is shown as its separate words: ChimeraKernelProject reads
+// CHIMERA KERNEL PROJECT in the board's capitals
+const spacedName = (name: string) => name.replace(/(?<=[a-z])(?=[A-Z])/g, " ");
 
 // Every name stays on one line of its frame: one too long for the board's title size is set
 // smaller, type size only, so its letters keep their shape. Below FIT_MIN of that size it would
@@ -169,7 +169,8 @@ function scramble(el: HTMLElement) {
   const text = (el.dataset.scramble ||= el.textContent ?? "");
   const start = performance.now();
   const tick = (now: number) => {
-    const settled = Math.min(text.length, Math.floor((now - start) / SCRAMBLE_TICK_MS));
+    // A frame's timestamp can be earlier than `start`, so the elapsed time is floored at zero
+    const settled = Math.min(text.length, Math.floor(Math.max(0, now - start) / SCRAMBLE_TICK_MS));
     el.textContent = text.slice(0, settled) + text.slice(settled).replace(/\S/g, () => glyphs(1));
     if (settled < text.length) scrambles.set(el, requestAnimationFrame(tick));
   };
@@ -349,11 +350,7 @@ function ProjectsApp() {
                         // VISIT REPO below is the one keyboard stop per project; this is the same link.
                         tabindex="-1"
                       >
-                        <span ref={(el) => (nameEls[i()] = el)}>
-                          {nameParts(entry.name).flatMap((part, n) =>
-                            n ? [<wbr />, part] : [part],
-                          )}
-                        </span>
+                        <span ref={(el) => (nameEls[i()] = el)}>{spacedName(entry.name)}</span>
                       </a>
                     </h2>
 
@@ -389,6 +386,9 @@ function ProjectsApp() {
                       target="_blank"
                       rel="noopener noreferrer"
                       aria-label={`Visit repo: ${entry.name}`}
+                      // The label decodes again when the pointer arrives and on each press
+                      onPointerEnter={() => scramble(btnEls[i()]!)}
+                      onPointerDown={() => scramble(btnEls[i()]!)}
                     >
                       <span ref={(el) => (btnEls[i()] = el)} data-scramble aria-hidden="true">
                         VISIT REPO

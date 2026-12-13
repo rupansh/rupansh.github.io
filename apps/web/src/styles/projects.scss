@@ -415,23 +415,14 @@ $field-pad: 0.15rem 0;
       }
     }
 
-    // One line; a <wbr> would still break it, so the break points only exist once fitNames()
-    // has given up on one line (data-wrap)
+    // One line, until fitNames() has given up on one line (data-wrap)
     span {
       flex: 1 1 0;
       min-width: 0;
       white-space: nowrap;
 
-      wbr {
-        display: none;
-      }
-
       &[data-wrap] {
         white-space: normal;
-
-        wbr {
-          display: revert;
-        }
       }
     }
   }
