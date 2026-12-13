@@ -1,6 +1,7 @@
 dist/
 node_modules/
 .devenv/
+.cloudflare/
 .wrangler/
 pnpm-lock.yaml
 devenv.lock

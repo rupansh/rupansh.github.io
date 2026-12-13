@@ -9,6 +9,7 @@ export default tseslint.config(
     ignores: [
       "**/dist/**",
       "**/node_modules/**",
+      "**/.cloudflare/**",
       "**/.wrangler/**",
       "**/.devenv/**",
       "pnpm-lock.yaml",

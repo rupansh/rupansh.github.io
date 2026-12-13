@@ -45,9 +45,7 @@ jobs:
             exit 0
           fi
 
-          devenv shell -- pnpm --filter @portfolio/worker deploy
-
-          # GitHub Secrets are the source of truth: push non-empty secrets to Cloudflare Worker.
+          # GitHub Secrets are the source of truth: upload non-empty secrets atomically with the Worker.
           devenv shell -- node -e '
             const keys = ["SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REFRESH_TOKEN"];
             const payload = {};
@@ -59,7 +57,9 @@ jobs:
           ' > /tmp/cf-secrets.json
 
           if [ -s /tmp/cf-secrets.json ]; then
-            devenv shell -- pnpm --filter @portfolio/worker exec wrangler secret bulk /tmp/cf-secrets.json
+            devenv shell -- pnpm --filter @portfolio/worker exec cf deploy --force --secrets-file /tmp/cf-secrets.json
+          else
+            devenv shell -- pnpm --filter @portfolio/worker exec cf deploy --force
           fi
           rm -f /tmp/cf-secrets.json
 
