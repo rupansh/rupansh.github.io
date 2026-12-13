@@ -42,8 +42,6 @@ export function getCachedNowPlaying(): NowPlayingSnapshot | null {
   }
 }
 
-const WS_HEARTBEAT_INTERVAL_MS = 30_000;
-const WS_PONG_TIMEOUT_MS = 8_000;
 const WS_RECONNECT_INITIAL_MS = 1_500;
 const WS_RECONNECT_MAX_MS = 15_000;
 
@@ -51,22 +49,12 @@ function connectResilientSocket(path: string, onMessage: (raw: string) => void):
   let closed = false;
   let ws: WebSocket | null = null;
   let reconnectTimer: number | undefined;
-  let heartbeatTimer: number | undefined;
-  let pongTimer: number | undefined;
   let reconnectDelay = WS_RECONNECT_INITIAL_MS;
 
-  const clearTimers = () => {
+  const clearReconnectTimer = () => {
     if (reconnectTimer !== undefined) {
       window.clearTimeout(reconnectTimer);
       reconnectTimer = undefined;
-    }
-    if (heartbeatTimer !== undefined) {
-      window.clearInterval(heartbeatTimer);
-      heartbeatTimer = undefined;
-    }
-    if (pongTimer !== undefined) {
-      window.clearTimeout(pongTimer);
-      pongTimer = undefined;
     }
   };
 
@@ -93,44 +81,15 @@ function connectResilientSocket(path: string, onMessage: (raw: string) => void):
       socket.addEventListener("open", () => {
         if (closed || ws !== socket) return;
         reconnectDelay = WS_RECONNECT_INITIAL_MS;
-        heartbeatTimer = window.setInterval(() => {
-          if (socket.readyState !== WebSocket.OPEN) return;
-          try {
-            socket.send("ping");
-            if (pongTimer !== undefined) window.clearTimeout(pongTimer);
-            pongTimer = window.setTimeout(() => {
-              // Connection went silently stale; force close to trigger immediate reconnect.
-              socket.close();
-            }, WS_PONG_TIMEOUT_MS);
-          } catch {
-            socket.close();
-          }
-        }, WS_HEARTBEAT_INTERVAL_MS);
       });
 
       socket.addEventListener("message", (event) => {
-        const raw = String(event.data);
-        if (raw === "pong") {
-          if (pongTimer !== undefined) {
-            window.clearTimeout(pongTimer);
-            pongTimer = undefined;
-          }
-          return;
-        }
-        onMessage(raw);
+        onMessage(String(event.data));
       });
 
       socket.addEventListener("close", () => {
         if (ws === socket) {
           ws = null;
-        }
-        if (heartbeatTimer !== undefined) {
-          window.clearInterval(heartbeatTimer);
-          heartbeatTimer = undefined;
-        }
-        if (pongTimer !== undefined) {
-          window.clearTimeout(pongTimer);
-          pongTimer = undefined;
         }
         if (!closed) {
           scheduleReconnect();
@@ -149,17 +108,8 @@ function connectResilientSocket(path: string, onMessage: (raw: string) => void):
     if (closed || document.visibilityState === "hidden") return;
     if (!ws || ws.readyState !== WebSocket.OPEN) {
       reconnectDelay = WS_RECONNECT_INITIAL_MS;
-      if (reconnectTimer !== undefined) {
-        window.clearTimeout(reconnectTimer);
-        reconnectTimer = undefined;
-      }
+      clearReconnectTimer();
       connect();
-    } else {
-      try {
-        ws.send("ping");
-      } catch {
-        ws.close();
-      }
     }
   };
 
@@ -169,7 +119,7 @@ function connectResilientSocket(path: string, onMessage: (raw: string) => void):
 
   return () => {
     closed = true;
-    clearTimers();
+    clearReconnectTimer();
     document.removeEventListener("visibilitychange", handleWake);
     window.removeEventListener("online", handleWake);
     ws?.close();
