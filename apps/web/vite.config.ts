@@ -32,6 +32,11 @@ export default defineConfig({
       },
       output: {
         manualChunks(id) {
+          // Vite's dynamic-import helper is shared by every chunk that lazy-loads something. Left to Rollup
+          // it lands inside the Babylon chunk, and every page importing the helper then downloads Babylon.
+          if (id.includes("vite/preload-helper")) {
+            return "vendor-solid";
+          }
           if (id.includes("node_modules/@babylonjs")) {
             return "engine-babylon";
           }
