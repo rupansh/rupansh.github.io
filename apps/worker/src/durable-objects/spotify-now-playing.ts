@@ -15,10 +15,24 @@ const MAX_UPSTREAM_CALLS_PER_WINDOW = 18;
 
 const SNAPSHOT_STORAGE_KEY = "now_playing_snapshot";
 const TOKEN_STORAGE_KEY = "spotify_access_token";
+const REFRESH_STATE_KEY = "spotify_refresh_state_v1";
+
+const TEXT_ENCODER = new TextEncoder();
 
 interface StoredToken {
   accessToken: string;
   expiresAt: number;
+}
+
+interface StoredRefreshState {
+  seedHash: string;
+  refreshToken: string;
+  invalidated: boolean;
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", TEXT_ENCODER.encode(value));
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 interface SpotifyApiResponse {
@@ -127,6 +141,26 @@ export class SpotifyNowPlayingDO extends DurableObject<Env> {
       return null;
     }
 
+    const seedHash = await sha256Hex(SPOTIFY_REFRESH_TOKEN);
+    let refreshState = await this.ctx.storage.get<StoredRefreshState>(REFRESH_STATE_KEY);
+
+    if (!refreshState || refreshState.seedHash !== seedHash) {
+      // New or updated SPOTIFY_REFRESH_TOKEN secret deployed; reset rotation and invalidation state.
+      refreshState = {
+        seedHash,
+        refreshToken: SPOTIFY_REFRESH_TOKEN,
+        invalidated: false,
+      };
+      await Promise.all([
+        this.ctx.storage.put(REFRESH_STATE_KEY, refreshState),
+        this.ctx.storage.delete(TOKEN_STORAGE_KEY),
+      ]);
+    }
+
+    if (refreshState.invalidated) {
+      return null;
+    }
+
     const stored = await this.ctx.storage.get<StoredToken>(TOKEN_STORAGE_KEY);
     if (stored && stored.expiresAt - 60_000 > now) {
       return stored.accessToken;
@@ -141,15 +175,43 @@ export class SpotifyNowPlayingDO extends DurableObject<Env> {
       },
       body: new URLSearchParams({
         grant_type: "refresh_token",
-        refresh_token: SPOTIFY_REFRESH_TOKEN,
+        refresh_token: refreshState.refreshToken,
       }),
     });
+
+    if (response.status === 429) {
+      const retrySeconds = Number(response.headers.get("Retry-After") ?? "30");
+      this.retryAfterUntil = now + Math.max(retrySeconds, 15) * 1000;
+      return null;
+    }
+
+    if (response.status === 400) {
+      const errBody = (await response.json().catch(() => null)) as { error?: string } | null;
+      if (errBody?.error === "invalid_grant") {
+        await Promise.all([
+          this.ctx.storage.put(REFRESH_STATE_KEY, {
+            ...refreshState,
+            invalidated: true,
+          } satisfies StoredRefreshState),
+          this.ctx.storage.delete(TOKEN_STORAGE_KEY),
+        ]);
+        const current = await this.getSnapshot();
+        if (current.isPlaying) {
+          await this.saveAndBroadcast(emptySnapshot(now));
+        }
+      }
+      return null;
+    }
 
     if (!response.ok) {
       return null;
     }
 
-    const data = (await response.json()) as { access_token?: string; expires_in?: number };
+    const data = (await response.json()) as {
+      access_token?: string;
+      expires_in?: number;
+      refresh_token?: string;
+    };
     if (!data.access_token) {
       return null;
     }
@@ -158,7 +220,19 @@ export class SpotifyNowPlayingDO extends DurableObject<Env> {
       accessToken: data.access_token,
       expiresAt: now + (data.expires_in ?? 3600) * 1000,
     };
-    await this.ctx.storage.put(TOKEN_STORAGE_KEY, token);
+
+    const writes: Promise<unknown>[] = [this.ctx.storage.put(TOKEN_STORAGE_KEY, token)];
+    if (data.refresh_token && data.refresh_token !== refreshState.refreshToken) {
+      writes.push(
+        this.ctx.storage.put(REFRESH_STATE_KEY, {
+          seedHash,
+          refreshToken: data.refresh_token,
+          invalidated: false,
+        } satisfies StoredRefreshState),
+      );
+    }
+    await Promise.all(writes);
+
     return token.accessToken;
   }
 
@@ -186,7 +260,11 @@ export class SpotifyNowPlayingDO extends DurableObject<Env> {
 
     const token = await this.getAccessToken(now);
     if (!token) {
-      // Secrets not configured yet (e.g. fresh local setup). Avoid tight loops.
+      // Avoid tight loops when secrets are unconfigured, invalidated, or rate-limited.
+      this.lastUpstreamCallAt = now;
+      if (this.retryAfterUntil > now) {
+        await this.scheduleAlarmAt(this.retryAfterUntil);
+      }
       return;
     }
 
@@ -196,6 +274,14 @@ export class SpotifyNowPlayingDO extends DurableObject<Env> {
     const response = await fetch("https://api.spotify.com/v1/me/player/currently-playing", {
       headers: { Authorization: `Bearer ${token}` },
     });
+
+    if (response.status === 401) {
+      await this.ctx.storage.delete(TOKEN_STORAGE_KEY);
+      if (this.ctx.getWebSockets().length > 0) {
+        await this.scheduleAlarmAt(now + MIN_UPSTREAM_INTERVAL_MS);
+      }
+      return;
+    }
 
     if (response.status === 429) {
       const retrySeconds = Number(response.headers.get("Retry-After") ?? "30");
