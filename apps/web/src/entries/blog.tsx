@@ -131,6 +131,12 @@ function BlogApp() {
     return prepareArticleHtml(post.contentHtml);
   });
 
+  // The archive and the reader swap in place: start the new view at its top, with keyboard focus on it.
+  const resetView = () => {
+    window.scrollTo({ top: 0, behavior: "auto" });
+    document.getElementById("main")?.focus({ preventScroll: true });
+  };
+
   const navigateSlug = (slug: string | null) => {
     const url = new URL(window.location.href);
     if (slug) {
@@ -140,7 +146,7 @@ function BlogApp() {
     }
     window.history.pushState({}, "", url);
     setActiveSlug(slug);
-    window.scrollTo({ top: 0, behavior: "auto" });
+    resetView();
   };
 
   createEffect(() => {
@@ -155,7 +161,7 @@ function BlogApp() {
   onMount(() => {
     const onPopState = () => {
       setActiveSlug(readSlugFromUrl());
-      window.scrollTo({ top: 0, behavior: "auto" });
+      resetView();
     };
     const onScroll = () => {
       const docEl = document.documentElement;
@@ -188,7 +194,9 @@ function BlogApp() {
         <header class="blog-rail">
           <div class="blog-rail__hazard" aria-hidden="true" />
           <div class="blog-rail__bar">
-            <h1 class="blog-rail__stamp">記録保管 // BLOG</h1>
+            <h1 class="blog-rail__stamp">
+              <span lang="ja">記録保管</span> // BLOG
+            </h1>
             <span class="blog-rail__cell">
               STATUS: <b data-error={Boolean(posts.error)}>{feedStatus()}</b>
             </span>
@@ -224,6 +232,7 @@ function BlogApp() {
                         type="button"
                         class="blog-btn"
                         data-active={activeTag() === tag}
+                        aria-pressed={activeTag() === tag}
                         onClick={() => setActiveTag(tag)}
                       >
                         {tag.toUpperCase()}
@@ -259,7 +268,7 @@ function BlogApp() {
                 <div class="blog-rack__bar">
                   <span class="blog-rack__title">
                     <span class="blog-rack__led" data-on={!posts.loading && !posts.error} />
-                    ARCHIVE INDEX // 記事一覧
+                    ARCHIVE INDEX // <span lang="ja">記事一覧</span>
                   </span>
                   <span class="blog-rack__count">
                     {filteredPosts().length} / {(posts() ?? []).length}
@@ -267,11 +276,13 @@ function BlogApp() {
                 </div>
 
                 <Show when={posts.loading}>
-                  <div class="blog-status">SYNCING {HASHNODE_HOST.toUpperCase()}...</div>
+                  <div class="blog-status" role="status">
+                    SYNCING {HASHNODE_HOST.toUpperCase()}...
+                  </div>
                 </Show>
 
                 <Show when={posts.error}>
-                  <div class="blog-status blog-status--err">
+                  <div class="blog-status blog-status--err" role="status">
                     <span>SIGNAL OFFLINE //</span>
                     <a href={hashnodeOrigin} target="_blank" rel="noopener noreferrer">
                       {HASHNODE_HOST.toUpperCase()} ↗
@@ -280,7 +291,9 @@ function BlogApp() {
                 </Show>
 
                 <Show when={!posts.loading && !posts.error && filteredPosts().length === 0}>
-                  <div class="blog-status">0 RECORDS</div>
+                  <div class="blog-status" role="status">
+                    0 RECORDS
+                  </div>
                 </Show>
 
                 <Show when={!posts.loading && !posts.error && filteredPosts().length > 0}>
@@ -290,6 +303,9 @@ function BlogApp() {
                         <article class="blog-entry">
                           <a
                             class="blog-entry__media"
+                            // The title link below goes to the same record; this one is for pointers only.
+                            aria-hidden="true"
+                            tabindex="-1"
                             href={`?post=${encodeURIComponent(post.slug)}`}
                             onClick={(e) => {
                               e.preventDefault();
@@ -382,7 +398,14 @@ function BlogApp() {
                 ← ARCHIVE INDEX
               </button>
 
-              <div class="blog-progress" aria-label={`Reading progress ${readProgress()}%`}>
+              <div
+                class="blog-progress"
+                role="progressbar"
+                aria-label="Reading progress"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow={readProgress()}
+              >
                 <span class="blog-progress__label">READ</span>
                 <div class="blog-progress__track">
                   <div class="blog-progress__fill" style={{ width: `${readProgress()}%` }} />
@@ -401,13 +424,15 @@ function BlogApp() {
 
             <Show when={activePost.loading}>
               <div class="blog-rack">
-                <div class="blog-status">DECODING RECORD...</div>
+                <div class="blog-status" role="status">
+                  DECODING RECORD...
+                </div>
               </div>
             </Show>
 
             <Show when={activePost.error || (!activePost.loading && !activePost())}>
               <div class="blog-rack">
-                <div class="blog-status blog-status--err">
+                <div class="blog-status blog-status--err" role="status">
                   <span>RECORD NOT FOUND //</span>
                   <button type="button" class="blog-btn" onClick={() => navigateSlug(null)}>
                     RETURN TO INDEX
@@ -515,7 +540,14 @@ function BlogApp() {
                       <button
                         type="button"
                         class="blog-btn"
-                        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                        onClick={() =>
+                          window.scrollTo({
+                            top: 0,
+                            behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+                              ? "auto"
+                              : "smooth",
+                          })
+                        }
                       >
                         ↑ TOP
                       </button>
