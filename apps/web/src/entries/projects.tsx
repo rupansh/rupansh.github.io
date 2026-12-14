@@ -37,7 +37,8 @@ const PROJECTS: ProjectEntry[] = [
     name: "lightbringer",
     repoSlug: "Overclock-Validator/lightbringer",
     repoUrl: "https://github.com/Overclock-Validator/lightbringer",
-    description: null,
+    description:
+      "lightweight Solana networking sidecar for ingesting, repairing, caching, and serving recent shred data from Turbine and Repair",
     authorship: "ai-assisted",
     stack: ["Rust"],
   },
