@@ -210,38 +210,30 @@ export function SyncHarmonics(props: SyncHarmonicsProps) {
       const phiMax = Math.PI * 0.45;
       const dPhi = (phiMax - phiMin) / phiBands;
 
-      const project = (x: number, phi: number): [number, number] => {
-        const p = evalPoint(x);
-        const radial = Math.sin(phi) * radius;
-        return [x + p.nx * radial, p.y + p.ny * radial];
-      };
+      // Every row in a hex column shares the same four positions on the wave.
+      const radial = (row: number) => Math.sin(phiMin + row * dPhi * 0.5) * radius;
+      const offsets = Array.from({ length: 2 * phiBands + 1 }, (_, row) => radial(row));
 
       ctx.beginPath();
       const totalCols = Math.ceil((width + 24) / uStep);
       for (let col = -1; col <= totalCols; col++) {
         const cx = col * uStep - 8;
-        const phiShift = (col & 1) === 0 ? 0 : dPhi * 0.5;
+        const left = evalPoint(cx - hexHalfU);
+        const right = evalPoint(cx + hexHalfU);
+        const a = evalPoint(cx - hexHalfU * 0.5);
+        const b = evalPoint(cx + hexHalfU * 0.5);
 
-        for (let b = 0; b < phiBands; b++) {
-          const phiCenter = phiMin + (b + 0.5) * dPhi + phiShift;
-          const phiTop = phiCenter - dPhi * 0.5;
-          const phiBot = phiCenter + dPhi * 0.5;
-          if (phiTop < -Math.PI * 0.49 || phiBot > Math.PI * 0.49) continue;
-
-          const p0 = project(cx - hexHalfU, phiCenter);
-          const p1 = project(cx - hexHalfU * 0.5, phiTop);
-          const p2 = project(cx + hexHalfU * 0.5, phiTop);
-          const p3 = project(cx + hexHalfU, phiCenter);
-          const p4 = project(cx + hexHalfU * 0.5, phiBot);
-          const p5 = project(cx - hexHalfU * 0.5, phiBot);
-
-          ctx.moveTo(p0[0], p0[1]);
-          ctx.lineTo(p1[0], p1[1]);
-          ctx.lineTo(p2[0], p2[1]);
-          ctx.lineTo(p3[0], p3[1]);
-          ctx.lineTo(p4[0], p4[1]);
-          ctx.lineTo(p5[0], p5[1]);
-          ctx.lineTo(p0[0], p0[1]);
+        for (let row = col & 1; row + 2 < offsets.length; row += 2) {
+          const top = offsets[row]!;
+          const mid = offsets[row + 1]!;
+          const bottom = offsets[row + 2]!;
+          ctx.moveTo(cx - hexHalfU + left.nx * mid, left.y + left.ny * mid);
+          ctx.lineTo(cx - hexHalfU * 0.5 + a.nx * top, a.y + a.ny * top);
+          ctx.lineTo(cx + hexHalfU * 0.5 + b.nx * top, b.y + b.ny * top);
+          ctx.lineTo(cx + hexHalfU + right.nx * mid, right.y + right.ny * mid);
+          ctx.lineTo(cx + hexHalfU * 0.5 + b.nx * bottom, b.y + b.ny * bottom);
+          ctx.lineTo(cx - hexHalfU * 0.5 + a.nx * bottom, a.y + a.ny * bottom);
+          ctx.closePath();
         }
       }
 
@@ -254,6 +246,10 @@ export function SyncHarmonics(props: SyncHarmonicsProps) {
     };
 
     const drawFrame = (now: number) => {
+      if (!reducedMotion && now - lastNow < 32) {
+        rafId = window.requestAnimationFrame(drawFrame);
+        return;
+      }
       const dt = Math.min((now - lastNow) / 1000, 0.05);
       lastNow = now;
 

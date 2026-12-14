@@ -105,7 +105,7 @@ function SplashApp() {
           // In page Tab order, not first: the stage sets the engine's canvasTabIndex to match.
           tabindex="0"
           role="img"
-          aria-label="Interactive wireframe TEST-01 3D viewport"
+          aria-label="Interactive cel-shaded TEST-01 3D viewport"
         />
 
         {/* 1990s CAD Millimeter Edge Rulers & CRT Crosshair */}

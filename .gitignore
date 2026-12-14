@@ -31,5 +31,6 @@ build/
 .DS_Store
 Thumbs.db
 
-# Raw unoptimized source 3D assets (optimized exports live under apps/web/public/models/)
+# Raw unoptimized source 3D assets (optimized exports live under apps/web/src/assets/models/)
 mech_bust.glb
+/unit01-backup/
