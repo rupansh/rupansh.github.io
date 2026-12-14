@@ -20,6 +20,7 @@ const SCENE_ACCENTS: Record<string, number> = {
   "linux-tux": 0xff9e00,
   "linux-tux-builder": 0xffd000,
   "matlab-membrane": 0xe84810,
+  "nixos-snowflake": 0x7ebae4,
   "solana-pulse": 0x00ffa3,
   "aosp-cogs": 0x3ddc84,
   "ai-pytorch": 0xee4c2c,

@@ -212,6 +212,13 @@ export const SKILL_SECTIONS: SkillSection[] = [
         category: "cicd",
         animationId: "matlab-membrane",
       },
+      {
+        id: "nixos",
+        code: "DO-05",
+        name: "NixOS",
+        category: "cicd",
+        animationId: "nixos-snowflake",
+      },
     ],
   },
   {

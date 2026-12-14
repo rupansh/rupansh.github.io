@@ -966,11 +966,92 @@ function drawAiDiffusers({ g, w, h, t }: SceneFrameCtx): void {
   });
 }
 
+// Canonical centered NixOS lambda polygon (unit radius ~12); rotated in 60° steps to form the snowflake.
+const NIX_LAMBDA_VERTS: ReadonlyArray<readonly [number, number]> = [
+  [-4.648, -10.4085],
+  [-6.012, -10.4065],
+  [-6.68, -9.2505],
+  [-5.123, -6.5375],
+  [-8.26, -6.5455],
+  [-9.58, -4.2055],
+  [2.11, -4.2055],
+  [0.757, -6.5375],
+  [-2.435, -6.5435],
+];
+
+/**
+ * 11. NIXOS — Canonical 6-lambda NixOS snowflake logo (#5277C3 & #7EBAE4)
+ * rotating smoothly inside a retro hexagonal declarative-build containment ring.
+ */
+function drawNixOsSnowflake({ g, w, h, t }: SceneFrameCtx): void {
+  const cx = w * 0.5;
+  const cy = h * 0.52;
+  const radius = Math.min(w * 0.23, h * 0.37, 82);
+  const unitScale = radius / 12;
+
+  // Counter-rotating outer hexagonal containment ring with vertex ticks
+  const outerR = radius * 1.26;
+  const ringRot = -t * 0.16;
+  const hexPts: number[] = [];
+  for (let i = 0; i < 6; i++) {
+    const a = ringRot + (i * Math.PI) / 3;
+    const vx = cx + Math.cos(a) * outerR;
+    const vy = cy + Math.sin(a) * outerR;
+    hexPts.push(vx, vy);
+  }
+  g.poly(hexPts).stroke({ width: 1.2, color: 0x7ebae4, alpha: 0.34 });
+
+  // Orbiting derivation-hash nodes along the outer hexagon perimeter
+  for (let i = 0; i < 6; i++) {
+    const a = ringRot + (i * Math.PI) / 3;
+    const vx = cx + Math.cos(a) * outerR;
+    const vy = cy + Math.sin(a) * outerR;
+    const pulse = 0.5 + 0.5 * Math.sin(t * 3.2 - i * 1.05);
+    g.circle(vx, vy, 2.4 + pulse * 1.2).fill({
+      color: pulse > 0.78 ? 0x39ff14 : i % 2 === 0 ? 0x5277c3 : 0x7ebae4,
+      alpha: 0.65 + pulse * 0.35,
+    });
+  }
+
+  // Subtle central hex core aura inside the snowflake cavity
+  const corePulse = 0.5 + 0.5 * Math.sin(t * 2.4);
+  const corePts: number[] = [];
+  const rot = t * 0.22;
+  const coreR = unitScale * (2.6 + corePulse * 0.45);
+  for (let i = 0; i < 6; i++) {
+    const a = rot + (i * Math.PI) / 3 + Math.PI / 6;
+    corePts.push(cx + Math.cos(a) * coreR, cy + Math.sin(a) * coreR);
+  }
+  g.poly(corePts)
+    .fill({ color: 0x7ebae4, alpha: 0.08 + corePulse * 0.08 })
+    .stroke({ width: 1, color: 0x7ebae4, alpha: 0.25 + corePulse * 0.2 });
+
+  // Six interlocking NixOS lambdas alternating official dark blue (#5277C3) & light blue (#7EBAE4)
+  const breathe = 1 + Math.sin(t * 2.0) * 0.025;
+  const s = unitScale * breathe;
+  for (let k = 0; k < 6; k++) {
+    const a = rot + (k * Math.PI) / 3;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const pts: number[] = [];
+    for (const [lx, ly] of NIX_LAMBDA_VERTS) {
+      pts.push(cx + (lx * ca - ly * sa) * s, cy + (lx * sa + ly * ca) * s);
+    }
+    const isDark = k % 2 === 0;
+    const fillCol = isDark ? 0x5277c3 : 0x7ebae4;
+    const strokeCol = isDark ? 0x89aef0 : 0xbce3ff;
+    g.poly(pts)
+      .fill({ color: fillCol, alpha: 0.98 })
+      .stroke({ width: 1.15, color: strokeCol, alpha: 0.65 });
+  }
+}
+
 export const ECOSYSTEM_SCENE_DRAWERS: Record<string, (ctx: SceneFrameCtx) => void> = {
   "docker-containers": drawDockerContainers,
   "linux-tux": (ctx) => drawTuxMascot(ctx, false),
   "linux-tux-builder": (ctx) => drawTuxMascot(ctx, true),
   "matlab-membrane": drawMatlabMembrane,
+  "nixos-snowflake": drawNixOsSnowflake,
   "solana-pulse": drawSolanaBackdrop,
   "aosp-cogs": drawAospCogs,
   "ai-pytorch": drawAiPyTorch,
