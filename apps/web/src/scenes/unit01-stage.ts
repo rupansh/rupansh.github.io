@@ -149,7 +149,7 @@ export async function mountUnit01Stage(
   // Babylon re-applies this to the canvas on every pointer move; its default of 1 would put the canvas
   // ahead of the skip link in the Tab order.
   engine.canvasTabIndex = 0;
-  engine.maxFPS = 30;
+  engine.maxFPS = 60;
   let resolution = 1;
   const resizeBuffer = () => {
     // Bound raster and MSAA cost even on a 4K or high-DPI desktop.
@@ -332,7 +332,7 @@ export async function mountUnit01Stage(
     pointerX = clamp((e.clientX / Math.max(window.innerWidth, 1)) * 2 - 1, -1, 1);
     pointerY = clamp((e.clientY / Math.max(window.innerHeight, 1)) * 2 - 1, -1, 1);
     hasPointer = true;
-    if (onDemand) requestRender();
+    requestRender();
   };
 
   const onCanvasDown = (e: PointerEvent) => {
@@ -432,17 +432,16 @@ export async function mountUnit01Stage(
   let slowFrames = 0;
   const renderFrame = () => {
     const now = performance.now();
-    const orbiting = now < activeUntil;
-    const active = orbiting || now - roarStartMs < ROAR_DURATION_MS;
-    engine.maxFPS = active ? 60 : 30;
-    // The idle breathing motion moves less than one glow texel between updates.
-    const refresh = active || onDemand || smoothRoarIntensity > 0.004 ? 1 : 3;
+    const active = now < activeUntil || now - roarStartMs < ROAR_DURATION_MS;
+    // Idle breathing only needs a glow update every sixth frame (10 Hz at 60 FPS).
+    const refresh = active || onDemand || smoothRoarIntensity > 0.004 ? 1 : 6;
     if (glow.mainTexture.refreshRate !== refresh) glow.mainTexture.refreshRate = refresh;
     const elapsed = now - lastFrameMs;
-    if (elapsed > 48 && elapsed < 500) slowFrames++;
+    // Reduce resolution on sustained frame drops before pausing idle animation below 21 FPS.
+    const slowThreshold = resolution > 0.7 ? 28 : 48;
+    if (elapsed > slowThreshold && elapsed < 500) slowFrames++;
     else slowFrames = Math.max(0, slowFrames - 1);
     if (slowFrames >= 18 && !onDemand) {
-      // Stop redrawing a resting bust if the GPU still struggles at half the pixel count.
       if (resolution <= 0.7) onDemand = true;
       else {
         resolution = Math.max(0.7, resolution * 0.83);
