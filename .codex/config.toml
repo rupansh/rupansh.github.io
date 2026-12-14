@@ -1,0 +1,10 @@
+[mcp_servers.blender]
+command = "uvx"
+args = [
+  "--from",
+  "git+https://github.com/bpy-dev/blender-mcp#subdirectory=mcp",
+  "blender-mcp",
+]
+
+[mcp_servers.blender.env]
+BLENDER_MCP_CLI_BACKEND = "blender"

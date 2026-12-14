@@ -27,7 +27,7 @@ jobs:
         run: nix profile install --accept-flake-config github:cachix/devenv/latest
 
       - name: Install workspace dependencies
-        run: devenv shell -- pnpm install --frozen-lockfile
+        run: devenv --from path:./devenv/ci shell -- pnpm install --frozen-lockfile
 
       - name: Format, lint, typecheck, and build
-        run: devenv shell -- pnpm run check
+        run: devenv --from path:./devenv/ci shell -- pnpm run check

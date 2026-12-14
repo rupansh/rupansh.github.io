@@ -11,7 +11,7 @@ Keep this folder lean. Only record invariants, contracts, and tradeoffs that are
   - Any page or interactive showcase (Splash, Skills, bespoke `/projects/` scenes, etc.) may dynamically `import()` them on demand so unused pages pay zero engine cost and initial paint stays instant.
   - For Babylon.js, always import granular subpaths (`@babylonjs/core/...`) rather than the barrel `@babylonjs/core`.
   - [The Unit-01 stage](../apps/web/src/scenes/unit01-stage.ts) loads `src/assets/models/unit01.glb?url` through Vite. The cel palette uses `KHR_materials_unlit` with baked light and occlusion. Rigid surfaces use `KHR_mesh_quantization`. Only `optic` and `phosphor` materials feed the glow. Preserve those names and the 18 s `anim` timeline when re-exporting. Idle occupies 0%–34% and the roar occupies 62%–91%. The five joints drive rigid armor and teeth alongside two corrective neck morph tracks.
-  - **Blender MCP Tooling**: `.agents/plugins/blender-mcp/` registers `bpy-dev/blender-mcp`, backed by `pkgs.uv` and the opt-in `devenv -P blender` profile (`pkgs.blender`, kept out of the default profile so CI stays lean).
+  - **Blender MCP Tooling**: `.agents/plugins/blender-mcp/` registers `bpy-dev/blender-mcp`, backed by `pkgs.uv` and `pkgs.blender` in the default `devenv.nix` (which inherits from the minimal CI base config in `devenv/ci/` used by GitHub Actions).
 - **Instant-paint retro loader**: `apps/web/index.html` inlines the boot loader markup and CSS so it renders on frame 0 before any JS downloads.
 
 ## 2. Cloudflare Worker & Durable Object Invariants

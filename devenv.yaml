@@ -7,3 +7,6 @@ inputs:
         follows: nixpkgs
   nixpkgs:
     url: github:cachix/devenv-nixpkgs/rolling
+  blender-mcp:
+    url: github:bpy-dev/blender-mcp
+    flake: false

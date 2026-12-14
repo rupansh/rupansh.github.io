@@ -1,5 +1,21 @@
 {
   "nodes": {
+    "blender-mcp": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795710083,
+        "narHash": "sha256-Q005QYB0iPK48x0VC0dqMB3DPoRcsVRYUbILLEKP7vY=",
+        "owner": "bpy-dev",
+        "repo": "blender-mcp",
+        "rev": "b207bcc9b5f129d49792cd3f620544d633c2808b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "bpy-dev",
+        "repo": "blender-mcp",
+        "type": "github"
+      }
+    },
     "devenv": {
       "locked": {
         "dir": "src/modules",
@@ -92,6 +108,7 @@
     },
     "root": {
       "inputs": {
+        "blender-mcp": "blender-mcp",
         "devenv": "devenv",
         "git-hooks": "git-hooks",
         "nixpkgs": "nixpkgs"

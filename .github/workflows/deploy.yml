@@ -30,7 +30,7 @@ jobs:
         run: nix profile install --accept-flake-config github:cachix/devenv/latest
 
       - name: Install workspace dependencies
-        run: devenv shell -- pnpm install --frozen-lockfile
+        run: devenv --from path:./devenv/ci shell -- pnpm install --frozen-lockfile
 
       - name: Deploy Cloudflare Worker and sync secrets from GitHub Secrets
         env:
@@ -46,7 +46,7 @@ jobs:
           fi
 
           # GitHub Secrets are the source of truth: upload non-empty secrets atomically with the Worker.
-          devenv shell -- node -e '
+          devenv --from path:./devenv/ci shell -- node -e '
             const keys = ["SPOTIFY_CLIENT_ID", "SPOTIFY_CLIENT_SECRET", "SPOTIFY_REFRESH_TOKEN"];
             const payload = {};
             for (const k of keys) {
@@ -57,9 +57,9 @@ jobs:
           ' > /tmp/cf-secrets.json
 
           if [ -s /tmp/cf-secrets.json ]; then
-            devenv shell -- pnpm --filter @portfolio/worker exec cf deploy --force --secrets-file /tmp/cf-secrets.json
+            devenv --from path:./devenv/ci shell -- pnpm --filter @portfolio/worker exec cf deploy --force --secrets-file /tmp/cf-secrets.json
           else
-            devenv shell -- pnpm --filter @portfolio/worker exec cf deploy --force
+            devenv --from path:./devenv/ci shell -- pnpm --filter @portfolio/worker exec cf deploy --force
           fi
           rm -f /tmp/cf-secrets.json
 
@@ -83,13 +83,13 @@ jobs:
         run: nix profile install --accept-flake-config github:cachix/devenv/latest
 
       - name: Install workspace dependencies
-        run: devenv shell -- pnpm install --frozen-lockfile
+        run: devenv --from path:./devenv/ci shell -- pnpm install --frozen-lockfile
 
       - name: Build static MPA/SPA bundle
         env:
           VITE_WORKER_URL: ${{ vars.VITE_WORKER_URL }}
           VITE_HASHNODE_HOST: ${{ vars.VITE_HASHNODE_HOST || 'rupansh.hashnode.dev' }}
-        run: devenv shell -- pnpm run build:web
+        run: devenv --from path:./devenv/ci shell -- pnpm run build:web
 
       - name: Publish bundle to gh-pages branch
         uses: peaceiris/actions-gh-pages@v4
