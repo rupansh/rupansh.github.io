@@ -2,7 +2,6 @@
 
 .contact-console {
   position: relative;
-  min-height: calc(100dvh - 86px);
   padding: 12px 0.7rem 1.6rem 1.45rem;
   background:
     radial-gradient(circle at 20% 16%, rgba($eva-purple, 0.14), transparent 46%),
@@ -55,7 +54,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: stretch;
-    font-size: 0.68rem;
+    font-size: $fs-micro;
     letter-spacing: 0.09em;
     text-transform: uppercase;
   }
@@ -91,6 +90,7 @@
   }
 
   &__jp {
+    margin-left: auto;
     padding: 0.22rem 0.6rem;
     background: rgba($nerv-red, 0.18);
     color: $nerv-red;
@@ -119,7 +119,7 @@
     background: $bg-recess;
     border-bottom: 1px solid $nerv-amber;
     padding: 0.24rem 0.5rem;
-    font-size: 0.66rem;
+    font-size: $fs-micro;
     font-weight: 700;
     letter-spacing: 0.1em;
     color: $nerv-gold;
@@ -143,13 +143,13 @@
     background: $nerv-amber;
     color: $bg-void;
     padding: 0.04rem 0.34rem;
-    font-size: 0.6rem;
+    font-size: $fs-micro;
     font-weight: 700;
   }
 
   &__count {
     color: $eva-green;
-    font-size: 0.62rem;
+    font-size: $fs-micro;
   }
 }
 
@@ -159,7 +159,7 @@
   justify-content: center;
   gap: 0.28rem;
   font: inherit;
-  font-size: 0.63rem;
+  font-size: $fs-micro;
   font-weight: 700;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -170,19 +170,26 @@
   border-right: 2px solid $bevel-lo;
   border-bottom: 2px solid $bevel-lo;
   padding: 0.24rem 0.56rem;
+  white-space: nowrap;
   cursor: pointer;
 
   &--xs {
-    font-size: 0.58rem;
+    font-size: $fs-micro;
     padding: 0.1rem 0.4rem;
     border-width: 1px;
   }
 
-  &:hover,
-  &:focus-visible {
+  @include hover-focus {
     color: $nerv-gold;
     border-top-color: $nerv-amber;
     border-left-color: $nerv-amber;
+  }
+
+  &:active {
+    border-top-color: $bevel-lo;
+    border-left-color: $bevel-lo;
+    border-right-color: $bevel-hi;
+    border-bottom-color: $bevel-hi;
   }
 
   &--primary {
@@ -191,7 +198,7 @@
     border-top-color: $nerv-gold;
     border-left-color: $nerv-gold;
 
-    &:hover {
+    @include hover {
       background: $nerv-gold;
       color: $bg-void;
     }
@@ -208,7 +215,7 @@
 // Upper RF Transceiver + Bus Telemetry Split
 .contact-transceiver {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(290px, 0.95fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(20.714rem, 0.95fr);
   gap: 0.55rem;
   align-items: stretch;
 }
@@ -222,13 +229,13 @@
 
   &__freq {
     color: $eva-green;
-    font-size: 0.62rem;
+    font-size: $fs-micro;
   }
 
   &__screen {
     position: relative;
-    flex: 1 1 auto;
-    min-height: 185px;
+    flex: 0 0 auto;
+    height: clamp(13.214rem, 26dvh, 20rem);
     margin: 0.42rem;
     background: radial-gradient(ellipse at 50% 48%, rgba(#111a14, 0.75) 0%, #020304 82%), #020204;
     border: 2px solid $border-hard;
@@ -247,6 +254,8 @@
   }
 
   &__canvas {
+    position: absolute;
+    inset: 0;
     display: block;
     width: 100%;
     height: 100%;
@@ -257,7 +266,7 @@
     position: absolute;
     z-index: 2;
     pointer-events: none;
-    font-size: 0.58rem;
+    font-size: $fs-micro;
     letter-spacing: 0.1em;
     padding: 0.1rem 0.34rem;
     background: rgba($bg-void, 0.78);
@@ -292,7 +301,7 @@
   width: 100%;
   border-collapse: collapse;
   border: 1px solid $border-hard;
-  font-size: 0.64rem;
+  font-size: $fs-micro;
   letter-spacing: 0.08em;
 
   th,
@@ -332,10 +341,10 @@
   display: flex;
   flex-direction: column;
   gap: 0.16rem;
-  font-size: 0.6rem;
+  font-size: $fs-micro;
   letter-spacing: 0.08em;
   color: $eva-green;
-  min-height: 70px;
+  min-height: 5rem;
 
   &__line {
     white-space: nowrap;
@@ -380,7 +389,7 @@
     gap: 0.45rem;
     padding-bottom: 0.34rem;
     border-bottom: 1px solid $border-hard;
-    font-size: 0.6rem;
+    font-size: $fs-micro;
     letter-spacing: 0.09em;
   }
 
@@ -417,8 +426,8 @@
 
   // Clean static clearspace box for official unmodified brand SVGs (no animation, no distortion)
   &__logo {
-    width: 48px;
-    height: 48px;
+    width: 3.429rem;
+    height: 3.429rem;
     flex-shrink: 0;
     display: grid;
     place-items: center;
@@ -426,8 +435,8 @@
     border: 1px solid $border-hard;
 
     img {
-      width: 28px;
-      height: 28px;
+      width: 2rem;
+      height: 2rem;
       object-fit: contain;
       display: block;
       user-select: none;
@@ -445,6 +454,7 @@
     margin: 0;
     font-family: $font-display;
     font-size: 1.12rem;
+    font-weight: 400;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: $ink-primary;
@@ -452,7 +462,7 @@
   }
 
   &__handle {
-    font-size: 0.7rem;
+    font-size: $fs-micro;
     color: $nerv-gold;
     white-space: nowrap;
     overflow: hidden;
@@ -462,7 +472,9 @@
   &__actions {
     margin-top: auto;
     display: grid;
-    grid-template-columns: 1fr auto;
+    // The second column is already as wide as COPIED, so the keys hold still when the label swaps.
+    grid-template-columns: auto minmax(4.6rem, auto);
+    justify-content: start;
     gap: 0.38rem;
   }
 }
@@ -484,6 +496,23 @@
   }
 
   .contact-rail__cell--wide {
+    display: none;
+  }
+
+  // Stacked: the channels are the point of the page, so they come before the scope.
+  .contact-transceiver {
+    order: 1;
+  }
+}
+
+@media (max-width: $bp-sm) {
+  .channel-card__actions {
+    grid-template-columns: 1fr minmax(4.6rem, auto);
+    justify-content: stretch;
+  }
+
+  // Already shown in the rail and the telemetry table; the bar has no room for a third item.
+  .contact-scope__freq {
     display: none;
   }
 }

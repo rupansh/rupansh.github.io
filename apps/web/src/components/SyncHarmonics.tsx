@@ -90,10 +90,14 @@ export function SyncHarmonics(props: SyncHarmonicsProps) {
     };
 
     resize();
-    const observer = new ResizeObserver(resize);
+    let rafId = 0;
+    // Resizing clears the canvas. With reduced motion no loop is running to repaint it, so ask for a frame.
+    const observer = new ResizeObserver(() => {
+      resize();
+      if (reducedMotion) rafId = window.requestAnimationFrame(drawFrame);
+    });
     observer.observe(canvas);
 
-    let rafId = 0;
     let waveTime = 0;
     let cycleTime = 0;
     let currentLock = 0;

@@ -2,7 +2,6 @@
 
 .splash-stage {
   position: relative;
-  min-height: calc(100dvh - 86px);
   overflow: hidden;
   background:
     radial-gradient(circle at 58% 42%, rgba($eva-purple, 0.24), transparent 52%),
@@ -28,7 +27,7 @@
 
   &[data-roaring="true"]::before {
     opacity: 1;
-    transition: opacity 220ms ease-in;
+    transition: opacity 220ms cubic-bezier(0.23, 1, 0.32, 1);
   }
 }
 
@@ -129,7 +128,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: stretch;
-    font-size: 0.68rem;
+    font-size: $fs-micro;
     letter-spacing: 0.09em;
     text-transform: uppercase;
   }
@@ -138,7 +137,7 @@
     background: $nerv-amber;
     color: $bg-void;
     font-weight: 700;
-    padding: 0.18rem 0.55rem;
+    padding: 0.22rem 0.65rem;
     border-right: 2px solid $bg-void;
     transition:
       background-color 650ms ease-out,
@@ -146,7 +145,7 @@
   }
 
   &__cell {
-    padding: 0.18rem 0.55rem;
+    padding: 0.22rem 0.58rem;
     border-right: 1px solid $border-hard;
     color: $ink-dim;
 
@@ -163,10 +162,11 @@
   }
 
   &__jp {
-    padding: 0.18rem 0.5rem;
+    margin-left: auto;
+    padding: 0.22rem 0.6rem;
     color: $nerv-red;
     font-weight: 700;
-    background: rgba($nerv-red, 0.12);
+    background: rgba($nerv-red, 0.18);
     border-left: 1px solid $nerv-red;
   }
 }
@@ -182,7 +182,7 @@
   .splash-rail__stamp {
     background: $nerv-red;
     color: $ink-primary;
-    animation: nerv-strobe 240ms steps(2, end) infinite;
+    animation: nerv-strobe 360ms steps(2, end) infinite;
   }
 
   .splash-rail__cell b {
@@ -209,7 +209,10 @@
   position: relative;
   z-index: $z-content;
   pointer-events: none;
-  max-width: 660px;
+  max-width: 47.143rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
 }
 
 .splash-spec-strip {
@@ -218,7 +221,7 @@
   gap: 0;
   border: 1px solid $nerv-amber;
   background: rgba($bg-void, 0.94);
-  font-size: 0.64rem;
+  font-size: $fs-micro;
   font-weight: 700;
   letter-spacing: 0.1em;
   color: $nerv-gold;
@@ -249,7 +252,7 @@
   &__line {
     display: inline-flex;
     align-items: center;
-    gap: 0.35rem;
+    gap: 0.22em;
     padding: 0.2rem 0.6rem;
     background: $bg-void;
     border: 2px solid $ink-primary;
@@ -285,7 +288,7 @@
   margin: 0.55rem 0 0.5rem;
   border: 1px solid $border-hard;
   background: rgba($bg-void, 0.94);
-  font-size: 0.68rem;
+  font-size: $fs-micro;
   letter-spacing: 0.09em;
 
   &__tag {
@@ -314,7 +317,7 @@
   box-shadow: inset 0 0 0 1px rgba($nerv-amber, 0.4);
 
   &__label {
-    font-size: 0.58rem;
+    font-size: $fs-micro;
     font-weight: 700;
     letter-spacing: 0.12em;
     color: $nerv-amber;
@@ -349,16 +352,16 @@
       color: $bg-void;
       background: $nerv-amber;
       padding: 0 0.25rem;
-      font-size: 0.64rem;
+      font-size: $fs-micro;
     }
 
-    &:hover {
+    @include hover {
       background: $nerv-amber;
       color: $bg-void;
 
       em {
         background: $bg-void;
-        color: $eva-green;
+        color: $nerv-gold;
       }
     }
 
@@ -376,7 +379,7 @@
   grid-column: 2;
   grid-row: 2 / 4;
   align-self: end;
-  width: 288px;
+  width: 20.571rem;
   position: relative;
   z-index: $z-content;
   pointer-events: none;
@@ -404,7 +407,7 @@
     background: $bg-recess;
     border-bottom: 1px solid $nerv-amber;
     padding: 0.2rem 0.32rem;
-    font-size: 0.62rem;
+    font-size: $fs-micro;
     font-weight: 700;
     letter-spacing: 0.09em;
     color: $nerv-gold;
@@ -448,7 +451,7 @@
   &__grip {
     color: rgba($nerv-amber, 0.72);
     letter-spacing: -1px;
-    font-size: 0.64rem;
+    font-size: $fs-micro;
   }
 
   &__controls {
@@ -459,9 +462,19 @@
   }
 
   &__btn {
+    position: relative;
     width: 17px;
     height: 15px;
     padding: 0;
+
+    // The key stays small; a finger gets a 44px hit area around it.
+    @media (pointer: coarse) {
+      &::after {
+        content: "";
+        position: absolute;
+        inset: -15px -14px;
+      }
+    }
     display: grid;
     place-items: center;
     font: inherit;
@@ -476,8 +489,7 @@
     border-bottom: 1px solid $bevel-lo;
     cursor: pointer;
 
-    &:hover,
-    &:focus-visible {
+    @include hover-focus {
       background: $nerv-amber;
       color: $bg-void;
     }
@@ -503,7 +515,7 @@
   color: $bg-void;
   background: $eva-green;
   padding: 0 0.28rem;
-  font-size: 0.58rem;
+  font-size: $fs-micro;
 }
 
 .crt-sync-num {
@@ -534,8 +546,8 @@
 }
 
 .magi-hex {
-  width: 96px;
-  height: 44px;
+  width: 6.857rem;
+  height: 3.143rem;
   clip-path: polygon(14% 0%, 86% 0%, 100% 50%, 86% 100%, 14% 100%, 0% 50%);
   background: linear-gradient(180deg, rgba($eva-green, 0.24), rgba($bg-vfd, 0.95));
   display: flex;
@@ -551,13 +563,13 @@
     filter 750ms ease-out;
 
   small {
-    font-size: 0.54rem;
+    font-size: $fs-micro;
     color: $nerv-gold;
     line-height: 1;
   }
 
   b {
-    font-size: 0.62rem;
+    font-size: $fs-micro;
     letter-spacing: 0.06em;
   }
 }
@@ -595,7 +607,7 @@
   background: #010103;
   border: 1px solid rgba($nerv-red, 0.75);
   box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.95);
-  height: 152px;
+  height: 10.857rem;
   overflow: hidden;
 }
 
@@ -609,7 +621,7 @@
 .crt-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.66rem;
+  font-size: $fs-micro;
   letter-spacing: 0.08em;
 
   th,
@@ -638,7 +650,7 @@
   }
 }
 
-// Subtle Translucent Camera Hint & 3D Model CC-BY Attribution
+// Subtle translucent camera hint
 .splash-bottom-meta {
   position: absolute;
   right: 0.7rem;
@@ -650,46 +662,49 @@
   justify-content: flex-end;
   gap: 0.35rem 0.9rem;
   pointer-events: none;
-  font-size: 0.58rem;
+  font-size: $fs-micro;
   letter-spacing: 0.1em;
-  color: rgba($ink-primary, 0.36);
+  color: rgba($ink-primary, 0.6);
   text-transform: uppercase;
-}
-
-.splash-credit {
-  pointer-events: auto;
-
-  a {
-    color: rgba($ink-primary, 0.54);
-    text-decoration: underline;
-    text-decoration-color: rgba($nerv-amber, 0.45);
-    text-underline-offset: 2px;
-    transition: color 120ms ease-out;
-
-    &:hover,
-    &:focus-visible {
-      color: $nerv-amber;
-      text-decoration-color: $nerv-amber;
-    }
-  }
 }
 
 .splash-cam-hint {
   pointer-events: none;
 }
 
+// Touch: a vertical swipe that starts on the model scrolls the page; a sideways drag still orbits it.
+@media (pointer: coarse) {
+  .splash-canvas {
+    touch-action: pan-y !important;
+  }
+}
+
+// Stacked layout: the model gets its own area under the rail, the title block overlaps its lower edge,
+// and the instrument panels follow underneath where they cannot cover it.
+$stack-overlap: 4.5rem;
+$stack-pad-left: 1.05rem;
+$stack-pad-right: 0.5rem;
+
 @media (max-width: $bp-md) {
-  .splash-bottom-meta {
-    position: static;
-    grid-column: 1;
-    justify-content: flex-start;
-    padding-top: 0.35rem;
+  .splash-stage {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(clamp(15rem, 46svh, 30rem), 1fr) auto auto auto;
+    padding: 0 $stack-pad-right 0.6rem $stack-pad-left;
   }
 
-  .splash-stage {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr auto auto;
-    padding: 0 0.5rem 1.4rem 1.05rem;
+  // An absolutely positioned grid child is placed against its grid area, not the whole stage.
+  .splash-canvas {
+    grid-area: 1 / 1 / 3 / -1;
+    inset: 0 auto auto (-$stack-pad-left);
+    width: calc(100% + #{$stack-pad-left + $stack-pad-right});
+    height: calc(100% + #{$stack-overlap});
+    // The scene's floor would end in a hard line under the title block; fade it into the stage instead.
+    mask-image: linear-gradient(to bottom, #000 calc(100% - #{$stack-overlap}), transparent);
+  }
+
+  .splash-crosshair {
+    grid-area: 2 / 1 / 3 / -1;
+    inset: 8% 6%;
   }
 
   .splash-title-deck {
@@ -698,16 +713,60 @@
     max-width: 100%;
   }
 
+  // In the stack the panels are part of the page: they stay put and their bars scroll it.
+  .crt-win {
+    transform: none !important;
+  }
+
+  .crt-win__bar {
+    cursor: default;
+    touch-action: auto;
+  }
+
+  // Nothing to grip, and narrow panels need the room for their titles.
+  .crt-win__grip {
+    display: none;
+  }
+
   .splash-telemetry {
     grid-column: 1;
     grid-row: 4;
     width: 100%;
     margin-bottom: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(12.857rem, 1fr));
+  }
+
+  .splash-bottom-meta {
+    position: static;
+    grid-column: 1;
+    grid-row: 5;
+    justify-content: flex-start;
+    padding-top: 0.35rem;
   }
 
   .splash-rail__cell--wide {
     display: none;
+  }
+}
+
+@media (max-width: $bp-sm) {
+  .splash-spec-strip,
+  .splash-subbar,
+  .splash-switch-bay {
+    align-self: stretch;
+  }
+
+  .splash-switch-bay {
+    display: block;
+  }
+
+  .splash-sector-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    a {
+      min-height: 44px;
+    }
   }
 }

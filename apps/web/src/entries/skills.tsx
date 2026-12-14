@@ -77,6 +77,15 @@ function SkillsApp() {
     stageHandle?.setActiveSkill(sceneId);
   };
 
+  // Stacked layouts leave the monitor and inspector far above the racks, so a pick made down there would
+  // change nothing the visitor can see. Bring the result to them; keyboard activation jumps without animating.
+  let workstationRef: HTMLElement | undefined;
+  const revealWorkstation = (fromKeyboard: boolean) => {
+    if (!workstationRef || workstationRef.getBoundingClientRect().bottom > 120) return;
+    const instant = fromKeyboard || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    workstationRef.scrollIntoView({ block: "start", behavior: instant ? "auto" : "smooth" });
+  };
+
   const toggleSection = (id: string) => {
     setExpandedSections((prev) => ({ ...prev, [id]: !prev[id] }));
   };
@@ -135,7 +144,9 @@ function SkillsApp() {
         <header class="skills-rail">
           <div class="skills-rail__hazard" aria-hidden="true" />
           <div class="skills-rail__bar">
-            <h1 class="skills-rail__stamp">技術解析 // SKILLS</h1>
+            <h1 class="skills-rail__stamp">
+              <span lang="ja">技術解析</span> // SKILLS
+            </h1>
             <span class="skills-rail__cell">
               SECTORS: <b>0{SKILL_SECTIONS.length}</b>
             </span>
@@ -156,7 +167,11 @@ function SkillsApp() {
         </header>
 
         {/* Upper Split Hardware Workstation: CRT Optical Monitor + Active Module Telemetry */}
-        <section class="skills-workstation" aria-label="Skill Visualizer and Module Inspector">
+        <section
+          ref={workstationRef}
+          class="skills-workstation"
+          aria-label="Skill Visualizer and Module Inspector"
+        >
           {/* Left: Recessed CRT Optical Monitor + 8-Channel Language Switch Bank */}
           <div class="crt-rack skills-monitor">
             <div class="crt-rack__bar">
@@ -170,6 +185,7 @@ function SkillsApp() {
                   type="button"
                   class="hw-btn hw-btn--xs"
                   data-active={autoCycle()}
+                  aria-pressed={autoCycle()}
                   onClick={() => setAutoCycle((v) => !v)}
                 >
                   {autoCycle() ? "AUTO:ON" : "AUTO:OFF"}
@@ -263,7 +279,7 @@ function SkillsApp() {
                   <ul class="project-ref-list">
                     <For each={filteredSelectedProjects()}>
                       {(proj) => (
-                        <li class="project-ref">
+                        <li class="project-ref" data-auth={proj.authorship}>
                           <div class="project-ref__top">
                             <Show
                               when={proj.url}
@@ -293,7 +309,7 @@ function SkillsApp() {
                   </ul>
                 </Show>
 
-                <div class="auth-legend" aria-label="Authorship tags">
+                <div class="auth-legend" role="group" aria-label="Authorship tags">
                   <span class="auth-legend__title">TAGS:</span>
                   <For each={["human", "ai-assisted", "vibe"] as AuthorshipClass[]}>
                     {(cls) => (
@@ -320,6 +336,16 @@ function SkillsApp() {
             </button>
           </div>
 
+          <div class="skills-toolbar__group" aria-hidden="true">
+            <span class="skills-toolbar__label">KEY:</span>
+            <span class="skill-key">
+              <span class="skill-chip__anim-dot" /> 2D SCENE
+            </span>
+            <span class="skill-key">
+              <span class="auth-pip" data-auth="human" /> PROJECT
+            </span>
+          </div>
+
           <div class="skills-toolbar__group">
             <span class="skills-toolbar__label">AUTHORSHIP:</span>
             <For each={["all", "human", "ai-assisted", "vibe"] as AuthorshipFilter[]}>
@@ -328,6 +354,7 @@ function SkillsApp() {
                   type="button"
                   class="hw-btn"
                   data-active={authFilter() === cls}
+                  aria-pressed={authFilter() === cls}
                   data-auth={cls !== "all" ? cls : undefined}
                   onClick={() => setAuthFilter(cls)}
                 >
@@ -359,7 +386,9 @@ function SkillsApp() {
                     <span class="crt-rack__title">
                       <span class="skill-rack__code">{section.code}</span>
                       <span class="skill-rack__name">{section.label}</span>
-                      <span class="skill-rack__jp">{section.jpLabel}</span>
+                      <span class="skill-rack__jp" lang="ja">
+                        {section.jpLabel}
+                      </span>
                     </span>
                     <span class="skill-rack__meta">
                       <span class="skill-rack__count">
@@ -392,9 +421,10 @@ function SkillsApp() {
                                 type="button"
                                 class="skill-chip"
                                 data-active={isSelected()}
-                                onClick={() => {
+                                onClick={(e) => {
                                   setAutoCycle(false);
                                   selectSkill(skill, section);
+                                  revealWorkstation(e.detail === 0);
                                 }}
                               >
                                 <span class="skill-chip__head">

@@ -1,17 +1,77 @@
 @use "./tokens" as *;
 
-.projects-console {
+// Projects page: the works board. Every project is on the page at once. The skeleton is the
+// portfolio_2024 works page (bracketed title frame, id label, connector, label / value fields,
+// framed button); the surface is this site's NERV hardware: amber linework, a code badge with a
+// hazard strip, names in the splash headline's serif, telemetry-table fields, a hex lattice
+
+// Narrowest a project is laid out at; the board takes as many columns of this as fit, up to four
+$col-min: 38rem;
+// Below this width of a single project the title, fields and button stack
+$stack: 48rem;
+$quart-out: cubic-bezier(0.165, 0.84, 0.44, 1);
+$hairline: rgba($nerv-amber, 0.42);
+$field-pad: 0.15rem 0;
+
+// Frame: a faint 1px box with four lit corner marks. The marks are a full border, masked
+// down to its corners; --corner is their length
+@mixin brackets {
   position: relative;
-  min-height: calc(100dvh - 86px);
-  padding: 12px 0.7rem 1.6rem 1.45rem;
+  border: 1px solid $hairline;
+
+  &::before {
+    $mark: linear-gradient(#000 0 0);
+
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    border: 1px solid var(--mark, #{$ink-primary});
+    mask:
+      $mark 0 0,
+      $mark 100% 0,
+      $mark 0 100%,
+      $mark 100% 100%;
+    mask-repeat: no-repeat;
+    mask-size: var(--corner, 5px) var(--corner, 5px);
+    transition:
+      mask-size 200ms cubic-bezier(0.23, 1, 0.32, 1),
+      border-color 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+}
+
+// Colour roles on the board:
+//   --line  every resting line, badge, strip and key (the console's amber)
+//   ink     names and values
+//   --tint  the project's authorship colour, on its AUTH value and the filter keys only
+// Hover, focus and press stay in --line: pointing at a project never brings a new hue in.
+.projects-console {
+  --line: #{$nerv-amber};
+  --tint: #{$nerv-amber};
+
+  position: relative;
+  // The bottom margin gives way on a short window, so the board has the height
+  padding: 12px 0.7rem clamp(0.6rem, 2dvh, 1.6rem) 1.45rem;
   background:
-    radial-gradient(circle at 18% 14%, rgba($eva-purple, 0.14), transparent 45%),
-    radial-gradient(circle at 82% 18%, rgba($nerv-amber, 0.08), transparent 42%),
-    repeating-linear-gradient(0deg, rgba($nerv-amber, 0.025) 0 1px, transparent 1px 28px),
-    repeating-linear-gradient(90deg, rgba($nerv-amber, 0.025) 0 1px, transparent 1px 28px), #040407;
+    radial-gradient(circle at 82% 18%, rgba($nerv-amber, 0.06), transparent 42%),
+    repeating-linear-gradient(0deg, rgba($nerv-amber, 0.022) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, rgba($nerv-amber, 0.022) 0 1px, transparent 1px 28px), #070608;
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
+
+  // Authorship class tint, as a colour that also works for type
+  [data-auth="human"] {
+    --tint: #{$eva-green};
+  }
+
+  [data-auth="ai-assisted"] {
+    --tint: #{$nerv-gold};
+  }
+
+  [data-auth="vibe"] {
+    --tint: #{$vibe-text};
+  }
 }
 
 .projects-ruler-top {
@@ -55,7 +115,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: stretch;
-    font-size: 0.68rem;
+    font-size: $fs-micro;
     letter-spacing: 0.09em;
     text-transform: uppercase;
   }
@@ -72,24 +132,6 @@
     align-items: center;
   }
 
-  &__cell {
-    padding: 0.22rem 0.58rem;
-    border-right: 1px solid $border-hard;
-    color: $ink-dim;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-
-    b {
-      color: $eva-green;
-      font-weight: 700;
-    }
-
-    &--wide {
-      flex: 1 1 auto;
-    }
-  }
-
   &__jp {
     padding: 0.22rem 0.6rem;
     background: rgba($nerv-red, 0.18);
@@ -101,101 +143,143 @@
   }
 }
 
-.projects-toolbar {
+// Phones: the filter cells take the whole rail row
+@media (max-width: $bp-sm) {
+  .projects-rail__jp {
+    display: none;
+  }
+}
+
+// Authorship filter, as cells of the rail
+.projects-filter {
+  flex: 1 1 auto;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.6rem;
-  padding: 0.34rem 0.55rem;
-  background: rgba($bg-recess, 0.96);
-  border: 1px solid $border-hard;
-  border-left: 3px solid $nerv-amber;
 
-  &__label {
-    font-size: 0.62rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    color: $nerv-gold;
-  }
+  &__btn {
+    min-height: 1.9rem;
+    padding: 0.22rem 0.7rem;
+    border: 0;
+    border-right: 1px solid $border-hard;
+    background: transparent;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: $ink-dim;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    transition:
+      background-color 150ms ease-out,
+      color 150ms ease-out;
 
-  &__btns {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.32rem;
-  }
-}
+    b {
+      color: var(--tint);
+    }
 
-.prj-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.28rem;
-  font: inherit;
-  font-size: 0.63rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-  color: $ink-primary;
-  background: linear-gradient(180deg, #252031 0%, #110f19 100%);
-  border-top: 2px solid $bevel-hi;
-  border-left: 2px solid $bevel-hi;
-  border-right: 2px solid $bevel-lo;
-  border-bottom: 2px solid $bevel-lo;
-  padding: 0.24rem 0.56rem;
-  cursor: pointer;
+    @media (pointer: coarse) {
+      min-height: 44px;
+    }
 
-  &:hover,
-  &:focus-visible {
-    color: $nerv-gold;
-    border-top-color: $nerv-amber;
-    border-left-color: $nerv-amber;
-  }
-
-  &[data-active="true"],
-  &--primary {
-    background: $nerv-amber;
-    color: $bg-void;
-    border-top-color: $nerv-gold;
-    border-left-color: $nerv-gold;
-
-    &:hover {
-      background: $nerv-gold;
+    &[aria-pressed="true"] {
+      background: var(--tint);
       color: $bg-void;
+      font-weight: 700;
+
+      b {
+        color: $bg-void;
+      }
+    }
+
+    // ALL pressed is cream, so it does not merge with the amber page stamp beside it.
+    &:not([data-auth])[aria-pressed="true"] {
+      background: $ink-primary;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:not([aria-pressed="true"]):hover {
+        color: $ink-primary;
+        background: rgba($ink-primary, 0.07);
+      }
     }
   }
-
-  &[data-active="true"][data-auth="human"] {
-    background: $eva-green;
-    color: $bg-void;
-  }
-
-  &[data-active="true"][data-auth="ai-assisted"] {
-    background: $nerv-amber;
-    color: $bg-void;
-  }
-
-  &[data-active="true"][data-auth="vibe"] {
-    background: $eva-purple;
-    color: $ink-primary;
-  }
 }
 
-.projects-rack {
-  background: rgba($bg-chassis, 0.96);
+// The board's chassis: a rack bar over a hex lattice that fades out from the top right corner
+.works-rack {
+  // One honeycomb tile: a pointy-top hexagon of radius 22 and the stem down to the next row
+  $hex: "M19.05 0L38.1 11V33L19.05 44L0 33V11ZM19.05 44V66";
+
+  flex: 1 1 auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
   border-top: 2px solid $bevel-hi;
   border-left: 2px solid $bevel-hi;
   border-right: 2px solid $bevel-lo;
   border-bottom: 2px solid $bevel-lo;
   box-shadow: inset 0 0 0 1px rgba($nerv-amber, 0.48);
+  background: rgba($bg-void, 0.55);
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38.1' height='66'%3E%3Cpath d='#{$hex}' fill='none' stroke='%23ff6a00' stroke-width='1'/%3E%3C/svg%3E");
+    // Tiled from the top right corner, so the lit cells below can be placed on it
+    background-position: right top;
+    opacity: 0.24;
+    mask-image: radial-gradient(ellipse 70% 85% at 100% 0%, #000, transparent 72%);
+  }
+
+  // Lit cells: one hexagon of the lattice each, flashing on a hard cut the way the MAGI
+  // honeycomb does. Off until its turn; with reduced motion they never light
+  &__cell {
+    position: absolute;
+    width: 38.1px;
+    height: 44px;
+    pointer-events: none;
+    background: $nerv-amber;
+    clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+    opacity: 0;
+
+    &:nth-of-type(1) {
+      top: 66px;
+      right: 38.1px * 3;
+    }
+
+    &:nth-of-type(2) {
+      top: 99px;
+      right: 38.1px * 6.5;
+      background: $nerv-red;
+      animation-delay: 2.6s;
+    }
+
+    &:nth-of-type(3) {
+      top: 198px;
+      right: 38.1px;
+      animation-delay: 5.1s;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation-name: works-cell;
+      animation-duration: 7.8s;
+      animation-timing-function: steps(1, end);
+      animation-iteration-count: infinite;
+    }
+  }
 
   &__bar {
+    position: relative;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 0.5rem;
     background: $bg-recess;
     border-bottom: 1px solid $nerv-amber;
-    padding: 0.26rem 0.52rem;
-    font-size: 0.66rem;
+    padding: 0.24rem 0.5rem;
+    font-size: $fs-micro;
     font-weight: 700;
     letter-spacing: 0.1em;
     color: $nerv-gold;
@@ -212,156 +296,441 @@
     width: 7px;
     height: 7px;
     background: $eva-green;
+    border: 1px solid rgba($ink-primary, 0.25);
     box-shadow: 0 0 7px rgba($eva-green, 0.85);
   }
 
   &__count {
     color: $eva-green;
-    font-size: 0.62rem;
   }
 }
 
-.projects-grid {
-  padding: 0.55rem;
+// Type and columns follow the board's width, so it keeps its proportions when the window is resized
+// or the page is zoomed; only the padding and the row gap give way to the window's height: a wider board gains columns
+// (one on a phone, four on a very wide screen) and the projects stay grouped from the top.
+.works {
+  --gap-x: clamp(2rem, 4vw, 4rem);
+
+  flex: 1 1 auto;
+  position: relative;
+  margin: 0;
+  padding: clamp(0.75rem, 1.5dvh, 2rem) clamp(0.5rem, 3vw, 2.6rem);
+  list-style: none;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(min(100%, #{$col-min}), (100% - 3 * var(--gap-x)) / 4), 1fr)
+  );
+  align-content: start;
+  // Rows stand well apart: the gap between two projects is far wider than anything inside one.
+  // That is the gap at its widest; fitRows() closes the rows up when it lets the page fit the
+  // window without scrolling
+  gap: clamp(3rem, 4.4vw, 4rem) var(--gap-x);
 }
 
-.project-card {
-  background: $bg-panel-alt;
-  border-top: 1px solid $bevel-hi;
-  border-left: 1px solid $bevel-hi;
-  border-right: 1px solid $bevel-lo;
-  border-bottom: 1px solid $bevel-lo;
-  box-shadow: inset 3px 0 0 rgba($nerv-amber, 0.72);
-  padding: 0.6rem 0.68rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.46rem;
+// One project: id label over the title frame, the button hung under the frame's right end,
+// then the fields: below in a narrow project, beside the frame (joined by a connector) in a wide one
+.work {
+  container-type: inline-size;
+  // Filtered out in three hard steps, like a channel dropping
+  transition:
+    opacity 180ms steps(3, end),
+    filter 180ms steps(3, end);
 
-  &:hover {
-    border-color: rgba($eva-green, 0.65);
-    box-shadow: inset 3px 0 0 $eva-green;
+  // Filtered out: stays in place, steps back
+  &[data-off="true"] {
+    opacity: 0.14;
+    filter: saturate(0.2);
   }
 
-  &__top {
+  // The button sits in the same place at every width: directly under its title frame
+  &__body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "id"
+      "title"
+      "btn"
+      "fields";
+  }
+
+  // Code badge, then a hazard strip out to the frame's edge
+  &__id {
+    grid-area: id;
     display: flex;
-    align-items: center;
-    gap: 0.45rem;
-    padding-bottom: 0.34rem;
-    border-bottom: 1px solid $border-hard;
-    font-size: 0.6rem;
-    letter-spacing: 0.08em;
-  }
+    align-items: stretch;
+    margin: 0 0 3px;
+    font-size: $fs-micro;
+    letter-spacing: 0.1em;
+    line-height: 1;
 
-  &__code {
-    background: $nerv-amber;
-    color: $bg-void;
-    font-weight: 700;
-    padding: 0.04rem 0.32rem;
-    flex-shrink: 0;
-  }
+    b {
+      padding: 0.18rem 0.4rem;
+      background: var(--line);
+      color: $bg-void;
+    }
 
-  &__slug {
-    color: $ink-dim;
-    margin-right: auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    &::after {
+      content: "";
+      flex: 1 1 auto;
+      align-self: flex-end;
+      height: 5px;
+      // Tile width = one period of the stripes along the strip (10px * sqrt(2)), so it can march seamlessly
+      background: repeating-linear-gradient(-45deg, var(--line) 0 5px, transparent 5px 10px) 0 0 /
+        14.142px 100%;
+      opacity: 0.55;
+    }
   }
 
   &__title {
+    @include brackets;
+
+    grid-area: title;
     margin: 0;
-    font-family: $font-display;
-    font-size: 1.32rem;
-    letter-spacing: 0.05em;
-    color: $ink-primary;
-    line-height: 1.12;
+    background:
+      linear-gradient(90deg, color-mix(in srgb, var(--line) 10%, transparent), transparent 55%),
+      rgba($bg-void, 0.82);
+    box-shadow: inset 3px 0 0 var(--line);
+    // The splash headline's face at its own proportions. Every name is one line in a frame of one
+    // height; the size follows the project's width, and fitNames() sets a name that is too long
+    // for its frame smaller. Nothing is stretched, squeezed or cut off.
+    font-family: $font-eva-serif;
+    font-size: clamp(1.4rem, 8.6cqi, 3rem);
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
 
     a {
+      display: flex;
+      align-items: center;
+      min-height: 1.43em;
+      padding: 0.24em 0.35em 0.24em 0.45em;
       color: $ink-primary;
+      transition: color 160ms ease;
 
-      &:hover {
-        color: $nerv-gold;
+      &:focus-visible {
+        outline-offset: 2px;
+      }
+    }
+
+    // One line, until fitNames() has given up on one line (data-wrap)
+    span {
+      flex: 1 1 0;
+      min-width: 0;
+      white-space: nowrap;
+
+      &[data-wrap] {
+        white-space: normal;
       }
     }
   }
 
-  &__desc {
-    margin: 0;
-    font-size: 0.8rem;
-    line-height: 1.48;
-    color: $ink-dim;
-  }
-
-  &__foot {
-    margin-top: auto;
-    padding-top: 0.42rem;
-    border-top: 1px dashed rgba($border-hard, 0.8);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.5rem;
-    flex-wrap: wrap;
-  }
-
-  &__stack {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 0.28rem;
-  }
-
-  &__chip {
-    font-size: 0.58rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding: 0.08rem 0.36rem;
-    color: $nerv-gold;
-    background: $bg-recess;
-    border: 1px solid $border-hard;
-  }
-}
-
-.prj-auth {
-  font-size: 0.56rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  padding: 0.05rem 0.34rem;
-  border: 1px solid $border-hard;
-  text-transform: uppercase;
-  white-space: nowrap;
-
-  &[data-auth="human"] {
-    color: $eva-green;
-    border-color: rgba($eva-green, 0.75);
-    background: rgba($eva-green, 0.12);
-  }
-
-  &[data-auth="ai-assisted"] {
-    color: $nerv-gold;
-    border-color: rgba($nerv-amber, 0.85);
-    background: rgba($nerv-amber, 0.16);
-  }
-
-  &[data-auth="vibe"] {
-    color: #c29dff;
-    border-color: rgba($eva-purple, 0.9);
-    background: rgba($eva-purple, 0.22);
-  }
-}
-
-@media (max-width: $bp-md) {
-  .projects-console {
-    padding: 12px 0.45rem 1.4rem 1.05rem;
-  }
-
-  .projects-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .projects-rail__cell--wide {
+  &__wire {
     display: none;
+  }
+
+  // Open label / value lines, with no frame around them
+  &__fields {
+    grid-area: fields;
+    margin: 1rem 0 0;
+    display: grid;
+    font-size: $fs-small;
+    line-height: 1.4;
+  }
+
+  &__field {
+    display: grid;
+    grid-template-columns: 4.4em minmax(0, 1fr);
+    column-gap: 0.6rem;
+
+    dt {
+      padding: $field-pad;
+      font-size: $fs-micro;
+      line-height: 1.55;
+      letter-spacing: 0.1em;
+      color: $nerv-amber;
+    }
+
+    dd {
+      position: relative;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  // Holds the space and is what assistive tech reads; the typed copy is drawn over it
+  &__value {
+    display: block;
+    padding: $field-pad;
+    color: transparent;
+  }
+
+  &__typed {
+    position: absolute;
+    inset: 0;
+    padding: $field-pad;
+    color: $ink-primary;
+
+    b {
+      font-weight: inherit;
+      color: var(--line);
+    }
+  }
+
+  &__field:first-child &__typed {
+    font-weight: 700;
+    color: var(--tint);
+  }
+
+  &__btn {
+    @include brackets;
+
+    grid-area: btn;
+    display: flex;
+    align-items: center;
+    width: 50%;
+    min-width: 9.5rem;
+    min-height: 2.7em;
+    margin: 0.25rem 0 0 auto;
+    padding-left: 1em;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.27em;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--line);
+    text-decoration: none;
+    background: rgba($bg-void, 0.82);
+    transition:
+      background-color 120ms ease-out,
+      color 120ms ease-out;
+
+    @media (pointer: coarse) {
+      min-height: 44px;
+    }
+
+    // Pressed: the key lights solid, like every other key on the site
+    &:active {
+      background: var(--line);
+      color: $bg-void;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &__title:hover,
+    &__btn:hover {
+      --corner: 8px;
+      --mark: var(--line);
+    }
+
+    &__btn:hover {
+      background: var(--line);
+      color: $bg-void;
+    }
+  }
+
+  // Pressed: the name plate inverts and holds, as the keys do
+  &__title a:active {
+    background: var(--line);
+    color: $bg-void;
+  }
+
+  &__title:focus-within,
+  &__btn:focus-visible {
+    --corner: 8px;
+    --mark: var(--line);
+  }
+
+  // Wide enough: title frame on the left, fields on the right, joined by the connector;
+  // the button hangs under the right half of the frame
+  @container (min-width: #{$stack}) {
+    &__body {
+      // The name gets the larger share, so a long one still sets at a good size
+      grid-template-columns: minmax(0, 1.2fr) clamp(1.6rem, 6cqi, 3.2rem) minmax(0, 1fr);
+      // Spare height (a tall field table) goes under the button, so the badge stays on its frame
+      grid-template-rows: auto auto 1fr;
+      grid-template-areas:
+        "id . fields"
+        "title wire fields"
+        "btn . fields";
+      column-gap: 0.7rem;
+    }
+
+    &__title {
+      font-size: clamp(1.4rem, 5.2cqi, 3rem);
+    }
+
+    // A lead out of the frame with a dot where the fields begin
+    &__wire {
+      grid-area: wire;
+      align-self: center;
+      display: block;
+      position: relative;
+      height: 1px;
+      background: $hairline;
+      transform-origin: 0 50%;
+
+      // The lead energises from the frame toward the fields while its project is pointed at
+      &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--line);
+        transform: scaleX(0);
+        transform-origin: 0 50%;
+        transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+
+      &::after {
+        content: "";
+        position: absolute;
+        top: -2px;
+        right: -1px;
+        width: 5px;
+        height: 5px;
+        background: var(--line);
+      }
+    }
+
+    &__fields {
+      align-self: start;
+      // Level with the top of the title frame
+      margin: calc(#{$fs-micro} + 0.36rem + 3px) 0 0;
+    }
+
+    &__btn {
+      align-self: start;
+    }
+  }
+}
+
+// Arrival. Every flicker is an opacity ramp replayed a few times (the reference's counts and
+// tick lengths), offset per project by --i. With reduced motion nothing runs and the board
+// simply stands.
+// Three blinks per part and no more: a part never flashes over three times in a second, and the
+// whole board is standing about 1.5s after the page opens.
+// Fill is `backwards` only: each part ends on its own resting style, so nothing needs holding
+// afterwards. Holding it (`both`) once left the button invisible in Chrome, where a count times
+// a duration rounded to just under the total and the held frame landed back on the first keyframe.
+@media (prefers-reduced-motion: no-preference) {
+  .work {
+    --at: calc(var(--i) * 90ms);
+  }
+
+  .work__id {
+    animation: works-on 80ms linear 3 backwards;
+    animation-delay: var(--at);
+  }
+
+  // The frame flickers on, then the name inside it
+  .work__title {
+    animation: works-on 65ms ease-out 3 backwards;
+    animation-delay: calc(var(--at) + 100ms);
+
+    a {
+      animation: works-on 60ms linear 3 backwards;
+      animation-delay: calc(var(--at) + 180ms);
+    }
+  }
+
+  .work__wire {
+    animation: works-draw 260ms $quart-out backwards;
+    animation-delay: calc(var(--at) + 360ms);
+  }
+
+  .work__field dt {
+    animation: works-on 80ms ease-out 3 backwards;
+    animation-delay: calc(var(--at) + 500ms + var(--f) * 60ms);
+  }
+
+  // Hidden as well as transparent until it arrives, so it cannot take focus while unseen.
+  .work__btn {
+    animation: works-on-key 60ms linear 3 backwards;
+    animation-delay: calc(var(--at) + 700ms);
+  }
+}
+
+// Pointing at a project (or tabbing into it) arms it: its hazard strip runs and its lead lights.
+// Poster motion is hard cuts and running tape, so nothing here eases in
+.work:focus-within {
+  .work__id::after {
+    opacity: 1;
+  }
+
+  .work__wire::before {
+    transform: scaleX(1);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .work:hover {
+    .work__id::after {
+      opacity: 1;
+    }
+
+    .work__wire::before {
+      transform: scaleX(1);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .work:focus-within .work__id::after {
+    animation: works-march 520ms linear infinite;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .work:hover .work__id::after {
+      animation: works-march 520ms linear infinite;
+    }
+  }
+}
+
+@keyframes works-march {
+  to {
+    background-position-x: 14.142px;
+  }
+}
+
+// Lit for about 0.4s of each 7.8s turn, with one stutter
+@keyframes works-cell {
+  0%,
+  3% {
+    opacity: 0.3;
+  }
+
+  2%,
+  5%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes works-on-key {
+  from {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+@keyframes works-on {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes works-draw {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
   }
 }

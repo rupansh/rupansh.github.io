@@ -1,4 +1,4 @@
-import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
+import { createEffect, createSignal, For, onCleanup, onMount, Show } from "solid-js";
 import { render } from "solid-js/web";
 import { HudShell } from "../components/HudShell.tsx";
 import "../styles/main.scss";
@@ -109,6 +109,8 @@ function ContactApp() {
   const baseUrl = import.meta.env.BASE_URL;
   const [activeId, setActiveId] = createSignal<string>(CHANNELS[0]!.id);
   const [copiedId, setCopiedId] = createSignal<string | null>(null);
+  // Read out by screen readers; the decorative bus log is not.
+  const [copyStatus, setCopyStatus] = createSignal("");
   const [utcClock, setUtcClock] = createSignal<string>(formatUtcClock(new Date()));
   const [pingLog, setPingLog] = createSignal<string[]>([
     "SYS // COMMS ARRAY ONLINE",
@@ -145,11 +147,13 @@ function ContactApp() {
       setCopiedId(ch.id);
       pingPulse = 0.85;
       pushLog(`COPY // ${ch.code} CLIPBOARD OK`);
+      setCopyStatus(`COPY // ${ch.label} CLIPBOARD OK`);
       window.setTimeout(() => {
         setCopiedId((cur) => (cur === ch.id ? null : cur));
       }, 1500);
     } catch {
       pushLog(`COPY // ${ch.code} DENIED`);
+      setCopyStatus(`COPY // ${ch.label} DENIED`);
     }
   };
 
@@ -158,6 +162,8 @@ function ContactApp() {
       setUtcClock(formatUtcClock(new Date()));
     }, 1000);
 
+    // Reduced motion: one still trace per tuned channel instead of a running sweep.
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let rafId = 0;
     let curFreq = CHANNELS[0]!.carrierHz;
     let curMod = CHANNELS[0]!.modDepth;
@@ -166,11 +172,12 @@ function ContactApp() {
     const drawScope = (now: number) => {
       const dt = Math.min((now - lastTime) / 1000, 0.05);
       lastTime = now;
-      pingPulse = Math.max(0, pingPulse - dt * 1.45);
+      pingPulse = still ? 0 : Math.max(0, pingPulse - dt * 1.45);
 
       const ch = activeChannel();
-      curFreq += (ch.carrierHz - curFreq) * Math.min(1, dt * 7);
-      curMod += (ch.modDepth - curMod) * Math.min(1, dt * 7);
+      const ease = still ? 1 : Math.min(1, dt * 7);
+      curFreq += (ch.carrierHz - curFreq) * ease;
+      curMod += (ch.modDepth - curMod) * ease;
 
       const canvas = scopeCanvas;
       if (canvas) {
@@ -261,10 +268,21 @@ function ContactApp() {
         }
       }
 
-      rafId = window.requestAnimationFrame(drawScope);
+      if (!still) rafId = window.requestAnimationFrame(drawScope);
     };
 
-    rafId = window.requestAnimationFrame(drawScope);
+    if (still) {
+      createEffect(() => {
+        activeId();
+        drawScope(performance.now());
+      });
+      // No loop is running to repaint the trace at its new size
+      const redraw = new ResizeObserver(() => drawScope(performance.now()));
+      if (scopeCanvas) redraw.observe(scopeCanvas);
+      onCleanup(() => redraw.disconnect());
+    } else {
+      rafId = window.requestAnimationFrame(drawScope);
+    }
 
     onCleanup(() => {
       window.clearInterval(clockTimer);
@@ -282,7 +300,9 @@ function ContactApp() {
         <header class="contact-rail">
           <div class="contact-rail__hazard" aria-hidden="true" />
           <div class="contact-rail__bar">
-            <h1 class="contact-rail__stamp">通信網 // CONTACT</h1>
+            <h1 class="contact-rail__stamp">
+              <span lang="ja">通信網</span> // CONTACT
+            </h1>
             <span class="contact-rail__cell">
               CHANNELS: <b>0{CHANNELS.length}</b>
             </span>
@@ -358,9 +378,12 @@ function ContactApp() {
                 </tbody>
               </table>
 
-              <div class="contact-log" role="log" aria-live="polite">
+              <div class="contact-log" role="log" aria-live="off">
                 <For each={pingLog()}>{(line) => <div class="contact-log__line">{line}</div>}</For>
               </div>
+              <span class="sr-only" role="status">
+                {copyStatus()}
+              </span>
             </div>
           </aside>
         </section>
@@ -438,6 +461,7 @@ function ContactApp() {
                         href={ch.href}
                         target={ch.href.startsWith("mailto:") ? undefined : "_blank"}
                         rel={ch.href.startsWith("mailto:") ? undefined : "noopener noreferrer"}
+                        aria-label={`Open ${ch.label}`}
                       >
                         OPEN ↗
                       </a>
@@ -445,6 +469,7 @@ function ContactApp() {
                         type="button"
                         class="contact-btn"
                         data-copied={isCopied()}
+                        aria-label={`Copy ${ch.label}`}
                         onClick={() => void copyHandle(ch)}
                       >
                         {isCopied() ? "COPIED" : "COPY"}

@@ -7,9 +7,9 @@ function formatDigits(count: number | null): string[] {
   if (count === null) {
     return Array.from({ length: DIGIT_SLOTS }, () => "-");
   }
-  return String(Math.max(0, Math.floor(count)))
+  // Past six digits the tubes peg at 999999 instead of dropping the leading digit.
+  return String(Math.min(10 ** DIGIT_SLOTS - 1, Math.max(0, Math.floor(count))))
     .padStart(DIGIT_SLOTS, "0")
-    .slice(-DIGIT_SLOTS)
     .split("");
 }
 
@@ -29,6 +29,7 @@ export function VacuumTubeCounter() {
   return (
     <div
       class="vacuum-counter"
+      role="img"
       title={`Total visitors: ${total() ?? "syncing"} | Online now: ${active()}`}
       aria-label={`Visitor count: ${total() ?? "loading"}`}
     >

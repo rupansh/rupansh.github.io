@@ -111,7 +111,6 @@ export function KatanaCursor() {
     }
 
     setEnabled(true);
-    document.documentElement.classList.add("katana-active");
 
     let curX = -100;
     let curY = -100;
@@ -556,8 +555,9 @@ export function KatanaCursor() {
       if (slashTimer !== undefined) window.clearTimeout(slashTimer);
       slashTimer = window.setTimeout(() => setSlashDir(0), 145);
 
+      // No cut over controls, nor over article text, where a press starts a selection.
       const overInteractive = Boolean(
-        (e.target as HTMLElement | null)?.closest(INTERACTIVE_SELECTOR),
+        (e.target as HTMLElement | null)?.closest(`${INTERACTIVE_SELECTOR}, .blog-prose`),
       );
       if (overInteractive) {
         return;
@@ -627,6 +627,8 @@ export function KatanaCursor() {
           <img
             class="katana-cursor__sprite"
             src={spriteUrl}
+            // The system cursor is hidden only once its replacement has arrived.
+            onLoad={() => document.documentElement.classList.add("katana-active")}
             alt=""
             width={64}
             height={64}
