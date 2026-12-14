@@ -6,6 +6,7 @@ const rootDir = import.meta.dirname;
 
 export default defineConfig({
   base: "/",
+  assetsInclude: ["**/*.glb"],
   plugins: [solidPlugin()],
   css: {
     preprocessorOptions: {
